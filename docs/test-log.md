@@ -767,3 +767,5 @@ Pages：https://kaiy860123.github.io/ble-mobile-inventory/；教室預覽marker-
 TEST-092的首次公開CI run29（a019f3c）：398passed／1failed（104.87秒），舊Gazebo operations案例的Chrome啟動CDP未就緒，未到頁面斷言；其餘包含新增三個browser通過。依ISSUE-058修正啟動探測期限、診斷及失敗清理後重跑，不跳過或刪案例。正式發布待後續成功run與線上核對。
 
 ISSUE-058修正後本地整套browser：6passed／64.43秒，兩筆既有aiohttp提示；原operations回放、實體marker／權限及新展示案例全數通過。
+
+TEST-092正式發布完成：來源857ac9f（含a019f3c），Actions run30（48786016447）verify-build／publish成功，399Python／20JS通過。正式網址預設自動載入340影格／6目標、重新開始保留原資料、切換合成12目標與重載恢復team、補充模型預設關閉、2D航照loaded=true／6點，WGS84主顯示緯23.4507511／經120.2855646、JS例外0。入口HTML／CSS／字型與所有相關動態JS／共用chunk、回放／授權檔均HTTP200且SHA與來源／建置一致。證據artifacts/default-showcase-production.json、default-showcase-entry-verification.json及default-showcase-assets-verification.json。原範圍缺失不補造，非實機精度驗收。

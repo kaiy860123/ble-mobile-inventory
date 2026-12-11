@@ -233,4 +233,4 @@ Codex整合前端／數值轉接／組員公開衍生檔；未改組員Gazebo工
 
 ### SHOWCASE-DEFAULTS：預設回放／地理資訊優先（2026-12-11）
 
-Codex依R47整合，基準dba9614；TEST-092：399Python／20JS／build及聯網2D、失敗／競態browser通過，待GitHub正式發布核對。不改原Gazebo定位器／RPi／AWS或Antigravity排程。
+Codex依R47整合，基準dba9614；TEST-092：399Python／20JS／build及聯網2D、失敗／競態browser通過，GitHub run30與正式網站已通過（857ac9f）。不改原Gazebo定位器／RPi／AWS或Antigravity排程。

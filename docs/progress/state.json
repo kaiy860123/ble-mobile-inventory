@@ -317,10 +317,10 @@
       "id": "SHOWCASE-DEFAULTS",
       "title": "預設組員回放與地理座標／底圖優先",
       "owner": "Codex",
-      "status": "in_progress",
-      "scope": "組員預設、合成可切換、真實2D及WGS84優先已本地通過；待正式發布",
-      "evidence": "TEST-092：399Python／20JS、3browser與聯網2D，503／競態／無WebGL備援",
-      "next": "推送並確認CI／正式預設回放與2D航照；原範圍缺失及補充假設保留"
+      "status": "verified",
+      "scope": "預設組員回放、合成可切、2D航照／WGS84優先已正式發布",
+      "evidence": "TEST-092：399Python／20JS、857ac9f run30成功；正式預設／重播／切換／2D6點與資產SHA通過",
+      "next": "正式網址直接播放；原未提供的範圍保留缺失，補充靜止模型須使用者明確開啟"
     }
   ]
 }

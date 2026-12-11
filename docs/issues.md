@@ -399,7 +399,7 @@ ISSUE-054結案：37c869d調整CI先build後browser後，run48723105611完整396
 前版重新開始清空imported，導致組員回放變合成；改只倒回影格，資料來源另用選單。前版2D其實是Local網格，WGS84雖用於地圖但清單主顯示Local；現以Leaflet航照為真正2D、Local另列，主位置優先原WGS84。補充靜止模型與移動回放語意易混淆，預設關閉並新增操作旁解說，不宣稱原定位器提供誤差圈。下載失敗／競態及WebGL失敗路徑均驗證（TEST-092）。
 
 
-## ISSUE-058：GitHub首次Chrome未於啟動期限回應（2026-12-11，修正待CI重驗）
+## ISSUE-058：GitHub首次Chrome未於啟動期限回應（2026-12-11，修正已由run30驗證）
 
 run29在舊operations回放案例進入HeadlessBrowser時未取得CDP，未到網頁斷言；398其他案例通過，發布被擋。舊helper只等15秒、HTTP無獨立短期限、stderr丟棄，進入失敗時沒有退出清理；日誌最後由Actions殺掉殘留Chrome。原因限於觀察到的啟動未就緒，不推定產品回歸。
 
