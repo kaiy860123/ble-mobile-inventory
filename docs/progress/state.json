@@ -299,10 +299,10 @@
       "id": "SHOWCASE-INTERACTIVE",
       "title": "Gazebo／教室整合互動展示",
       "owner": "Codex",
-      "status": "in_progress",
-      "scope": "本地無RPi功能／數值／browser已驗，待GitHub發布確認；實體精度另驗",
-      "evidence": "TEST-089：397 Python／15JS／build，數值Python1e-10，12點非XIAO與零RPi API",
-      "next": "推送main並核CI／公開JS、CSS及互動入口，保留Gazebo真實／實機資料限制"
+      "status": "verified",
+      "scope": "無RPi的雙展示與12點非XIAO位置／範圍已正式發布；實體精度另驗",
+      "evidence": "TEST-089／090：397 Python／15JS；4b309be CI run24成功；正式網站12點4設備、3非XIAO範圍、資產SHA與字型通過，RPi API0",
+      "next": "使用正式網址展示；後續實際Gazebo／實機資料須分開驗收，不以合成結果宣稱精度"
     }
   ]
 }

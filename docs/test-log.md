@@ -738,6 +738,8 @@ Pages：https://kaiy860123.github.io/ble-mobile-inventory/；教室預覽marker-
 - 完整pytest397passed／74.91s（含新與舊4個browser），兩筆既有aiohttp棄用提示保留。第一次395passed／2failed：舊控制台移至operations後，原安全測試仍檢index，以及Gazebo browser取得DOM節點過早；改測正確操作台、等待ready與run-label，原disabled／AWS不具寫權檢查保留，2案重跑通過。補即時RSSI／每點資料及暫停重設入口後，新browser另1passed／9.51s，沒有刪測試。
 - npm build通過，three UI視圖圖已目視，地圖／區域為合成計算，不是實際Gazebo／現場精度。來源artifacts/showcase-browser，未寫RPi／AWS／原始實驗或啟動排程。發布依TEST-090及Actions。
 
-## TEST-090：整合展示發布準備（2026-12-11）
+## TEST-090：整合展示正式發布驗收（2026-12-11）
 
 依既定GitHub同步授權，發布前檢查公開來源、secret與diff；CI仍需先build後完整pytest。首頁切雙展示，operations保留原功能，marker-preview轉址進教室；Noto字型隨建置資產自架。實際commit／CI／線上核對接續紀錄，不能只憑本地測試標已發布。
+
+發布完成：來源提交4b309bed840a2c46a776003b65276a21c6054105；[Actions run 24](https://github.com/kaiy860123/ble-mobile-inventory/actions/runs/48773162918)之verify-build與publish均success。公開首頁、operations、marker-preview轉址、圖標、授權及JS／CSS／抽查自架字型均HTTP200，與提交或建置SHA256一致。正式Chromium操作完成12點，4設備估計（3非XIAO皆有範圍），飛行展示可操作、字型載入、RPi API0、JS例外0。證據artifacts/interactive-pages-verification.json與live-showcase-verification.json；均為合成展示，未驗證實機精度。
