@@ -81,7 +81,7 @@ async function renderBasemap(v){
  if(mapMode!=='3d'||!available)return;
  if(!basemap&&!basemapLoading){basemapLoading=true;try{const {FlightBasemap}=await import('./flight-basemap.js');basemap=new FlightBasemap($('flight-map-3d'),text=>$('flight-map-status').textContent=text,id=>{flightSelected=id;renderFlight();});}catch{mapMode='2d';notice('此瀏覽器無法啟用3D地圖，已保留平面圖與所有定位資料。');}finally{basemapLoading=false;}}
  if(basemap){basemap.resize();basemap.update(lastFlightView,flightSelected);if(basemap.ready)$('flight-map-status').textContent='3D地形 · 高程倍率1× · 右鍵旋轉；航線為水平投影';}
- else if(mapMode==='2d'){ $('flight-map-3d').hidden=true;$('flight-map').removeAttribute('hidden'); }
+ else if(mapMode==='2d'){ $('flight-map-mode').value='2d';$('flight-map-3d').hidden=true;$('flight-map').removeAttribute('hidden'); }
 }
 function renderFlight(){
  const v=flightView();if(!v.devices.some(d=>d.id===flightSelected))flightSelected=v.devices[0]?.id;
