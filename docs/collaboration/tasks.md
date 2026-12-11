@@ -234,3 +234,8 @@ Codex整合前端／數值轉接／組員公開衍生檔；未改組員Gazebo工
 ### SHOWCASE-DEFAULTS：預設回放／地理資訊優先（2026-12-11）
 
 Codex依R47整合，基準dba9614；TEST-092：399Python／20JS／build及聯網2D、失敗／競態browser通過，GitHub run30與正式網站已通過（857ac9f）。不改原Gazebo定位器／RPi／AWS或Antigravity排程。
+
+
+### SIM-MOVING-CONTRACT：組員移動目標範圍交接（2026-12-11）
+
+Codex完成說明／公式、reference primitives、raw與Web擴充、轉換／驗證、原生橢圓與合成fixture；TEST-093本地416Python／23JS／browser通過，GitHub發布待核對。詳HW-016及Gazebo-移動目標定位範圍修改說明。組員負責實際動態定位器、原始封包／真值及新回放，未自動派工或重啟Antigravity。

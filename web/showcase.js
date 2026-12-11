@@ -3,10 +3,12 @@ import {ClassroomSimulation,aggregate,flightData,flightEstimate,flightTruth,vali
 import {regionPath} from './marker-state.js';
 import {validateReplay} from './state.js';
 import {importedFlightResults,syntheticGeo,positionLngLat,regionEdges,preferredCoordinates,geographicBounds} from './flight-geography.js';
+import {MOVING_EXTENSION} from './tracking-contract.js';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;};
 const svg=(tag,attrs,text)=>{const n=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=String(text);return n;};
 const fmt=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'—';
+const locationStatus=r=>r?.tracking?.phase==='predicted'?'運動預測（無新量測）':r?.tracking?.phase==='lost'?'失去追蹤':r?.status==='candidate'?'有效估計':'最後位置／過期';
 let mode='gazebo',flight=flightData(),flightIndex=0,flightTimer=null,imported=null,flightSelected='T01',flightCache=new Map();
 let basemap=null,basemapLoading=false,mapMode='3d',lastFlightView=null,importRangeCache=new Map();
 let flatmap=null,flatmapLoading=false,flightSource='loading',flightLoading=true,teamData=null,sourceRequest=0;
@@ -42,7 +44,7 @@ function baseMap(id,bounds,{terrain=false,desks=false}={}){
  if(desks){for(const [cx,cy]of [[1.3,.6],[4.6,.6],[1.3,2.7],[4.6,2.7],[1.3,4.8],[4.6,4.8]]){const[a,b]=pos(cx-.95,cy+.35);root.append(svg('rect',{x:a,y:b,width:1.9*scale,height:.7*scale,rx:4,fill:'#ebede4',stroke:'#d9ddce'}));}}
  return{root,pos,ui};
 }
-function drawRegion(map,result,bounds,selected=true){if(!result?.region)return;map.root.append(svg('path',{d:regionPath(result.region,bounds,map.pos),fill:selected?'#c8864f':'#216fa3','fill-opacity':selected?.24:.035,stroke:'none','data-model-region':result.device_id??'candidate'}));const boundary=regionEdges(result,bounds).map(edge=>edge.map(([x,y],i)=>`${i?'L':'M'}${map.pos(x,y).join(',')}`).join('')).join('');map.root.append(svg('path',{d:boundary,fill:'none',stroke:selected?'#a9411d':'#216fa3','stroke-opacity':selected?.85:.24,'stroke-width':selected?1.5:.7}));}
+function drawRegion(map,result,bounds,selected=true){if(!result?.region)return;const d=result.region.kind==='estimator_gaussian_xy'?result.region.boundary_xy_m.map(([x,y],i)=>`${i?'L':'M'}${map.pos(x,y).join(',')}`).join('')+'Z':regionPath(result.region,bounds,map.pos);map.root.append(svg('path',{d,fill:selected?'#c8864f':'#216fa3','fill-opacity':selected?.24:.035,stroke:'none','data-model-region':result.device_id??'candidate','data-region-source':result.region_source??'synthetic'}));const boundary=regionEdges(result,bounds).map(edge=>edge.map(([x,y],i)=>`${i?'L':'M'}${map.pos(x,y).join(',')}`).join('')).join('');map.root.append(svg('path',{d:boundary,fill:'none',stroke:selected?'#a9411d':'#216fa3','stroke-opacity':selected?.85:.24,'stroke-width':selected?1.5:.7}));}
 function drawTarget(map,id,short,result,selected,onClick){
  if(!result?.estimate)return;
  const[x,y]=map.pos(result.estimate.x_m,result.estimate.y_m),r=(selected?10:8)*map.ui;
@@ -54,7 +56,7 @@ function drawTruth(map,truth){for(const p of truth){const[x,y]=map.pos(p.x_m,p.y
 function targetList(container,devices,results,selected,click){
  const root=$(container);root.replaceChildren();
  for(const d of devices){const r=results.find(r=>r.device_id===d.id),b=node('button');b.dataset.device=d.id;b.setAttribute('aria-pressed',String(d.id===selected));const text=node('span');text.append(node('strong',d.label),node('small',d.kind==='other_ble'?`${d.short} · 非XIAO模擬設備`:d.short));
-  const preferred=preferredCoordinates(r?.estimate),coords=node('span',preferred?.kind==='wgs84'?`緯 ${fmt(preferred.latitude_deg,7)}\n經 ${fmt(preferred.longitude_deg,7)}`:preferred?`Local X ${fmt(preferred.x_m)} · Y ${fmt(preferred.y_m)} m`:r?'已偵測 · 定位累積中':'尚未採樣','target-coordinates');coords.dataset.coordinateKind=preferred?.kind??'unavailable';text.append(coords,node('small',r?.estimate?`${r.status==='candidate'?'有效估計':'最後位置／過期'} · ${r.region?`${r.region_source==='snapshot_rssi_static_model'?'補充模型 ':''}${fmt(r.region.area_m2,1)} m²範圍`:'原資料未提供範圍'}`:`${r?.points_used??0}個觀測點`));
+  const preferred=preferredCoordinates(r?.estimate),coords=node('span',preferred?.kind==='wgs84'?`緯 ${fmt(preferred.latitude_deg,7)}\n經 ${fmt(preferred.longitude_deg,7)}`:preferred?`Local X ${fmt(preferred.x_m)} · Y ${fmt(preferred.y_m)} m`:r?'已偵測 · 定位累積中':'尚未採樣','target-coordinates');coords.dataset.coordinateKind=preferred?.kind??'unavailable';text.append(coords,node('small',r?.estimate?`${locationStatus(r)} · ${r.region?`${r.region_source==='snapshot_rssi_static_model'?'補充模型 ':r.region_source==='estimator'?'原定位器 ':''}${fmt(r.region.area_m2,1)} m²範圍`:'原資料未提供範圍'}`:`${r?.points_used??0}個觀測點`));
   if(Number.isFinite(r?.rssi_dbm))text.append(node('small',`${r.visible===false?'暫未接收 · 最後RSSI':'接收中 · RSSI'} ${fmt(r.rssi_dbm,0)} dBm`));
   b.append(text);b.onclick=()=>click(d.id);root.append(b);}
 }
@@ -62,7 +64,9 @@ function detail(container,device,result){
  const box=$(container);box.replaceChildren();box.append(node('h3',device?.label??'選取目標'));
  if(!result?.estimate){box.append(node('p',result?.reason??'開始累積觀測後，這裡會顯示位置與候選範圍。'));return;}
  const preferred=preferredCoordinates(result.estimate),hasGeo=preferred?.kind==='wgs84';
- const entries=[['狀態',result.status==='candidate'?'有效估計':'最後紀錄／資料不足'],[hasGeo?'估計位置（WGS84）':'估計位置（Local X／Y）',hasGeo?`緯 ${fmt(preferred.latitude_deg,7)}\n經 ${fmt(preferred.longitude_deg,7)}`:`${fmt(result.estimate.x_m)}／${fmt(result.estimate.y_m)} m`],...(hasGeo?[['Local X／Y',`${fmt(result.estimate.x_m)}／${fmt(result.estimate.y_m)} m`]]:[]),['高度 Z',`${fmt(result.estimate.z_m)} m（Local）`],['位置更新距今',Number.isFinite(result.position_age_s)?`${fmt(result.position_age_s,1)}秒`:'本次模擬'],['有效觀測位置',result.points_used===undefined?'匯入檔未提供':`${result.points_used}點`],['候選面積',result.region?`${fmt(result.region.area_m2)} m²`:'原資料未提供'],['區域模型權重',result.region?`${fmt(result.region.mass_actual*100,1)}%`:'未提供']];
+ const entries=[['狀態',result.tracking?locationStatus(result):result.status==='candidate'?'有效估計':'最後紀錄／資料不足'],[hasGeo?'估計位置（WGS84）':'估計位置（Local X／Y）',hasGeo?`緯 ${fmt(preferred.latitude_deg,7)}\n經 ${fmt(preferred.longitude_deg,7)}`:`${fmt(result.estimate.x_m)}／${fmt(result.estimate.y_m)} m`],...(hasGeo?[['Local X／Y',`${fmt(result.estimate.x_m)}／${fmt(result.estimate.y_m)} m`]]:[]),['高度 Z',`${fmt(result.estimate.z_m)} m（Local）`],['位置更新距今',Number.isFinite(result.position_age_s)?`${fmt(result.position_age_s,1)}秒`:'本次模擬'],['有效觀測位置',result.points_used===undefined?'匯入檔未提供':`${result.points_used}點`],['候選面積',result.region?`${fmt(result.region.area_m2)} m²`:'原資料未提供'],['區域模型權重',result.region?`${fmt(result.region.mass_actual*100,1)}%`:'未提供']];
+ if(result.region_source==='estimator')entries.push(['範圍來源','原定位器協方差'],['半長軸／半短軸',`${fmt(result.region.semi_major_m)}／${fmt(result.region.semi_minor_m)} m`],['Local X逆時針角',`${fmt(result.region.angle_deg,1)}°`]);
+ if(result.tracking)entries.push(['速度 X／Y',`${result.tracking.velocity_mps.map(v=>fmt(v)).join('／')} m/s`],['最近量測更新距今',`${fmt(result.last_measurement_age_s,1)}秒`]);
  if(result.range_estimate)entries.push(['補充模型MAP X／Y',`${fmt(result.range_estimate.x_m)}／${fmt(result.range_estimate.y_m)} m`]);
  const list=node('dl');for(const[key,value]of entries){const row=node('div');row.append(node('dt',key),node('dd',value));list.append(row);}box.append(list,node('p',result.range_note??(result.region?`給定模型的候選範圍，非真實涵蓋率保證。${result.region.touches_boundary?'區域觸及場域邊界，可能受到搜尋範圍限制。':''}`:result.status!=='candidate'?result.reason||'保留最後位置，當下資料不足。':'匯入結果維持原估計，不補造不確定區域。')));
 }
@@ -91,11 +95,12 @@ function renderFlight(){
  for(const id of ['flight-play','flight-step','flight-reset','flight-slider'])$(id).disabled=flightLoading||flightSource==='error';
  if(flightLoading||flightSource==='error'){$('flight-source').textContent=flightSource==='error'?'組員回放載入失敗；請重試或切換合成示範':'正在載入組員回放資料…';return;}
  const v=flightView();if(!v.devices.some(d=>d.id===flightSelected))flightSelected=v.devices[0]?.id;
+ const native=!!imported?.extensions?.includes(MOVING_EXTENSION);$('flight-supplement').disabled=native;
  $('flight-time').textContent=`${fmt(v.time,0)} s`;$('flight-observations').textContent=imported?'依匯入紀錄':flightIndex+1;
  $('flight-located').textContent=`${v.results.filter(r=>r.status==='candidate').length} / ${v.devices.length}`;
  $('flight-position-source').textContent=v.positionKind;$('flight-frame').textContent=geographicBounds(v)?'WGS84 地理座標':'Local m';
  $('flight-source').textContent=imported?`匯入${v.origin==='gazebo'?'Gazebo紀錄（檔案宣告）':'合成接線紀錄'} · 保留組員輸出`:'瀏覽器合成示範 · 非Gazebo實際紀錄';
- $('flight-map-caption').textContent=imported?`組員原估算位置保持不變；座標優先顯示WGS84。${$('flight-supplement').checked?'已開啟靜止假設補充範圍，非原定位器誤差圈，移動目標可能失準。':'原資料未提供不確定範圍，預設僅呈現原位置。'}`:'12個合成訊號目標；WGS84原點僅作展示對準，非實際搜救位置。2D航照與3D高程為真實圖資，Local等高線僅為示意。';
+ $('flight-map-caption').textContent=native?'位置、速度及範圍皆由組員定位器輸出；網頁僅依協方差繪圖，不讀RSSI重算。灰色預測沒有新量測；失去追蹤時不提供當下範圍。':imported?`組員原估算位置保持不變；座標優先顯示WGS84。${$('flight-supplement').checked?'已開啟靜止假設補充範圍，非原定位器誤差圈，移動目標可能失準。':'原資料未提供不確定範圍，預設僅呈現原位置。'}`:'12個合成訊號目標；WGS84原點僅作展示對準，非實際搜救位置。2D航照與3D高程為真實圖資，Local等高線僅為示意。';
  $('flight-slider').max=flightLength()-1;$('flight-slider').value=flightIndex;$('flight-truth').disabled=!!imported;
  const map=baseMap('flight-map',v.bounds,{terrain:!imported}),selected=v.results.find(r=>r.device_id===flightSelected);for(const r of v.results.filter(r=>r.device_id!==flightSelected))drawRegion(map,r,v.bounds,false);drawRegion(map,selected,v.bounds);
  if(v.trail.length>1)map.root.append(svg('polyline',{points:v.trail.map(p=>map.pos(p.x_m,p.y_m).join(',')).join(' '),fill:'none',stroke:'#a9411d','stroke-width':2*map.ui}));

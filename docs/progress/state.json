@@ -321,6 +321,24 @@
       "scope": "預設組員回放、合成可切、2D航照／WGS84優先已正式發布",
       "evidence": "TEST-092：399Python／20JS、857ac9f run30成功；正式預設／重播／切換／2D6點與資產SHA通過",
       "next": "正式網址直接播放；原未提供的範圍保留缺失，補充靜止模型須使用者明確開啟"
+    },
+    {
+      "id": "SIM-MOVING-CONTRACT",
+      "title": "移動目標原生範圍：公式與接收交接",
+      "owner": "Codex",
+      "status": "in_progress",
+      "scope": "修改說明／轉換／native Web已本地通過，待分享包與GitHub發布核對",
+      "evidence": "TEST-093：416Python／23JS／真實browser與數值基準；來源synthetic",
+      "next": "隔離測試交接包、發布並核對；實際動態模型交組員驗證"
+    },
+    {
+      "id": "SIM-MOVING-ESTIMATOR",
+      "title": "組員動態定位器與涵蓋率驗證",
+      "owner": "Gazebo組員",
+      "status": "todo",
+      "scope": "CV-EKF或等效動態模型、原始時間對齊、covariance與獨立真值驗證；尚未取得新結果",
+      "evidence": "R48／組員修改說明；舊程式為固定目標且舊回放無原生範圍",
+      "next": "按交接輸出新metadata／snapshots／replay、原BLE／GNSS、truth與分情境評估"
     }
   ]
 }

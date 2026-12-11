@@ -1,5 +1,6 @@
 // Coordinate and presentation adapters only. Imported estimates are never replaced.
 import {profileGrid} from './simulation.js';
+import {estimatorRegion,MOVING_EXTENSION} from './tracking-contract.js';
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 export const syntheticGeo={latitude_deg:23.450583,longitude_deg:120.285399,height_m:7,rotation_deg:0,source:'synthetic-display-origin'};
 export function validGeo(g){return !!g&&finite(g.latitude_deg)&&Math.abs(g.latitude_deg)<89&&finite(g.longitude_deg)&&Math.abs(g.longitude_deg)<=180&&finite(g.rotation_deg??0)&&finite(g.height_m??0);}
@@ -30,6 +31,7 @@ export function geographicBounds(view){
 }
 export function regionRings(result,bounds){
  const r=result?.region;if(!r)return[];
+ if(r.kind==='estimator_gaussian_xy')return[r.boundary_xy_m];
  const cells=new Set(r.indices),rings=[];
  for(let i=0;i<r.nx;i++){let j=0;while(j<r.ny){if(!cells.has(i*r.ny+j)){j++;continue;}const start=j;while(j<r.ny&&cells.has(i*r.ny+j))j++;
   const x=bounds[0]+i*r.cell_width_m,y=bounds[1]+start*r.cell_height_m,x1=x+r.cell_width_m,y1=bounds[1]+j*r.cell_height_m;
@@ -38,6 +40,7 @@ export function regionRings(result,bounds){
 }
 export function regionEdges(result,bounds){
  const r=result?.region;if(!r)return[];const cells=new Set(r.indices),edges=[];
+ if(r.kind==='estimator_gaussian_xy')return r.boundary_xy_m.slice(1).map((p,i)=>[r.boundary_xy_m[i],p]);
  for(const k of cells){const i=Math.floor(k/r.ny),j=k%r.ny,x=bounds[0]+i*r.cell_width_m,y=bounds[1]+j*r.cell_height_m,xx=x+r.cell_width_m,yy=y+r.cell_height_m;
   if(i===0||!cells.has(k-r.ny))edges.push([[x,y],[x,yy]]);
   if(i===r.nx-1||!cells.has(k+r.ny))edges.push([[xx,y],[xx,yy]]);
@@ -49,6 +52,10 @@ export function importedFlightResults(replay,index,{supplement=true}={}){
  const f=replay.frames[index],prior=f.provenance?.versions?.link_prior;
  return f.devices.filter(d=>d.role==='target').map(d=>{
   const row={device_id:d.id,status:d.quality==='valid'?'candidate':'insufficient',estimate:d.position,quality:d.quality,visible:d.visible,rssi_dbm:d.rssi_dbm,position_age_s:finite(d.position_at)?Math.max(0,f.timestamp-d.position_at):null,reason:d.quality==='stale'?'最後位置已過期；訊號接收不代表位置更新':d.reason||'尚無原始定位結果',region_source:'not_provided'};
+  if(d.tracking!=null||replay.extensions?.includes(MOVING_EXTENSION)){
+   const region=estimatorRegion(d,f),phase=d.tracking?.phase;
+   return{...row,tracking:d.tracking,last_measurement_age_s:d.tracking?f.timestamp-d.tracking.last_update_at:null,region,region_source:region?'estimator':'not_provided',reason:phase==='predicted'?'依運動模型短暫預測；沒有新的量測更新':phase==='lost'?'已失去追蹤；不再提供當下範圍':row.reason,range_note:region?`原定位器輸出的${(region.mass_actual*100).toFixed(0)}%高斯模型區域；${phase==='predicted'?'目前僅為運動預測。':''}${region.calibration==='model_only'?'模型近似，尚未驗證實際涵蓋率。':'組員宣告已作模擬涵蓋率驗證，需附獨立評估證據。'}`:'原定位器未提供可用範圍；不使用靜止補充模型替代'};
+  }
   if(!supplement||!d.position||d.quality!=='valid'||!finite(prior?.n)||!finite(prior?.sigma))return row;
   const seen=new Set(),views=[];
   // A snapshot RSSI is not a packet stream: only fresh, distinct reception timestamps.

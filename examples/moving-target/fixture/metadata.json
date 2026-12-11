@@ -1,0 +1,35 @@
+{
+  "kind": "gazebo-web-recording-v1",
+  "origin": "synthetic",
+  "run_id": "moving-contract-fixture-001",
+  "frame_id": "ENU_m_example",
+  "bounds_m": [
+    0,
+    0,
+    50,
+    50
+  ],
+  "start_utc_s": 1797033600,
+  "scanner_id": "UAV01",
+  "target_ids": [
+    "T01",
+    "T02"
+  ],
+  "ttl_s": 3,
+  "position_kind": "ideal_reference",
+  "estimator": "contract-fixture-not-performance",
+  "extensions": [
+    "moving-target-uncertainty-v1"
+  ],
+  "georeference": {
+    "latitude_deg": 23.450583,
+    "longitude_deg": 120.285399,
+    "height_m": 7.0,
+    "rotation_deg": 25.0,
+    "transform_id": "example-rot25",
+    "source": "simulation"
+  },
+  "versions": {
+    "purpose": "Illustrative chosen initial state/P, then analytic CV prediction; no Gazebo or RSSI tracking run"
+  }
+}

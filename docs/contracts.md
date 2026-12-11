@@ -122,3 +122,14 @@ WGS84優先用記錄的position.wgs84；範圍邊界／缺地理座標則用與c
 資料預設team，選項synthetic／imported分開；重新開始保留選項與原紀錄，網頁重載預設team。下載以遞增請求編號辨識最新選擇，過期回覆不改畫面；下載失敗保持錯誤，無自動合成替代。補充分析是獨立靜止假設模型，UI預設false。
 
 preferredCoordinates先驗有限且合法的position.wgs84（緯±90、經±180，0合法），再用有限Local XY。地圖positionLngLat優先原WGS84，缺少時僅能用有效場地地理原點換算；兩者皆無才Local網格。geographicBounds可由實際WGS84位置定界，無須編造georeference。資料原position不變。三種視角互斥；2D航照沒有DEM／透視，3D為高程1×、航線水平投影。
+
+
+### R48：moving-target-uncertainty-v1
+
+完整公式、欄位、更新／預測／失聯語意與輸出範例見[組員修改說明](handoffs/Gazebo-移動目標定位範圍修改說明.md)。欄位schema：src/contracts/moving-target-extension.schema.json；數值參考及四影格fixture：examples/moving-target。
+
+metadata.extensions與replay.extensions宣告moving-target-uncertainty-v1。Target新增tracking（model、phase、state_t_s／state_at、last_update_t_s／last_update_at、prediction_horizon_s、velocity_mps），uncertainty（kind=gaussian_xy_covariance、probability、frame_id、at_t_s／at、covariance_xy_m2、method、calibration）。raw秒數以start_utc_s映射到UTC。範圍與位置／狀態同時刻；active狀態推進到snapshot時刻；last_seen與last_update不造假。預測只在期限內，不能quality=valid；lost保留最後狀態，uncertainty=null，不持續外推。
+
+Covariance為Local XY公尺平方、有限對稱正定，0.5≤probability≤0.999；網頁由二自由度卡方繪製橢圓。這是繪圖，並不以RSSI重算位置。原生擴充即使未給範圍也不使用靜止模型補造。原始方法／時間／frame／positive-definite／歷史欄位一致性由converter與JS驗證；JSON Schema只負責型別／結構。metadata可提供simulation來源georeference，converter以同一WGS84旋轉換算位置，真值不讀入。
+
+calibration=model_only是預設；validated_simulation只是生產者宣告，仍需獨立評估報告。概率數值不是精度／搜救成功率。新增欄位向後相容，舊檔保留原樣，不擅改原始來源。

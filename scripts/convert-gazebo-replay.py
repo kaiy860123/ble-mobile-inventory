@@ -1,4 +1,4 @@
-"""Run from a source checkout, or copy with src/ble_inventory/gazebo_replay.py."""
+"""Run from checkout or the handoff bundle, including its src/ble_inventory modules."""
 from pathlib import Path
 import sys
 

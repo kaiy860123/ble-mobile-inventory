@@ -5,6 +5,8 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from .coordinates import GeoReference
+from .tracking_contract import EXTENSION, validate_tracking
 
 
 def number(value, label):
@@ -26,7 +28,8 @@ def identifier(value):
 
 def convert(metadata, snapshots):
     keys(metadata, ['kind', 'origin', 'run_id', 'frame_id', 'bounds_m', 'start_utc_s',
-                    'scanner_id', 'target_ids', 'ttl_s', 'position_kind', 'estimator', 'versions'], 'metadata')
+                    'scanner_id', 'target_ids', 'ttl_s', 'position_kind', 'estimator', 'versions',
+                    'extensions', 'georeference'], 'metadata')
     if metadata['kind'] != 'gazebo-web-recording-v1' or metadata['origin'] not in ('gazebo', 'synthetic'):
         raise ValueError('Unsupported recording kind/origin')
     if metadata['position_kind'] not in ('gnss', 'fused', 'ideal_reference'):
@@ -54,9 +57,24 @@ def convert(metadata, snapshots):
     if not isinstance(metadata['estimator'], str) or not metadata['estimator'].strip():
         raise ValueError('Declare estimator name/version')
     frames, seen, previous, history = [], set(), -1, {}
+    extensions = metadata.get('extensions', [])
+    if not isinstance(extensions, list) or any(e != EXTENSION for e in extensions) or len(set(extensions)) != len(extensions):
+        raise ValueError('Unsupported replay extensions')
+    geo = metadata.get('georeference')
+    reference = None
+    if geo is not None:
+        keys(geo, ['latitude_deg','longitude_deg','height_m','rotation_deg','transform_id','source'], 'georeference')
+        if geo.get('source') != 'simulation':
+            raise ValueError('Gazebo georeference must declare source=simulation')
+        for field,default in [('latitude_deg',None),('longitude_deg',None),('height_m',0.),('rotation_deg',0.)]:
+            number(geo.get(field,default),field)
+        if 'transform_id' in geo:
+            identifier(geo['transform_id'])
+        reference = GeoReference(**geo)
 
     def device(row, now, is_scanner=False):
-        keys(row, ['id', 'quality', 'reason', 'position', 'position_t_s', 'last_seen_t_s', 'rssi_dbm'], 'device')
+        keys(row, ['id', 'quality', 'reason', 'position', 'position_t_s', 'last_seen_t_s', 'rssi_dbm',
+                   'tracking', 'uncertainty'], 'device')
         key = identifier(row['id'])
         quality = row['quality']
         if quality not in ('valid', 'insufficient', 'stale', 'unseen'):
@@ -87,7 +105,34 @@ def convert(metadata, snapshots):
                     raise ValueError('Device time must not regress or disappear')
             if pt is not None and pt == old[1] and pos != old[2]:
                 raise ValueError('Changed position requires a new estimate time')
-        history[key] = (last, pt, copy.deepcopy(pos))
+        tracking, uncertainty = copy.deepcopy(row.get('tracking')), copy.deepcopy(row.get('uncertainty'))
+        if tracking is not None or uncertainty is not None:
+            if is_scanner or EXTENSION not in extensions:
+                raise ValueError('Declare moving-target extension for target tracking')
+            keys(tracking, ['model','phase','state_t_s','last_update_t_s','prediction_horizon_s','velocity_mps'], 'tracking')
+            for raw, canonical in [('state_t_s','state_at'),('last_update_t_s','last_update_at')]:
+                tracking[canonical] = tracking.pop(raw)
+            if uncertainty is not None:
+                keys(uncertainty, ['kind','probability','frame_id','at_t_s','covariance_xy_m2','method','calibration'], 'uncertainty')
+                uncertainty['at'] = uncertainty.pop('at_t_s')
+            validate_tracking(tracking, uncertainty, now=t, position_time=pt, last_seen=last, position=pos, frame_id=frame_id)
+            if old and old[3] is not None:
+                if tracking['model'] != old[3]['model']:
+                    raise ValueError('Changed tracking method requires a separate run')
+                if old[3]['phase']=='lost' and tracking['phase']=='lost' and pt != old[1]:
+                    raise ValueError('Lost track must retain its last state, not continue extrapolating')
+                if tracking['last_update_at'] < old[3]['last_update_at']:
+                    raise ValueError('Accepted update time must not regress')
+                if pt == old[1] and (tracking != old[3] or uncertainty != old[4]):
+                    # A lost phase may remove a no-longer-current region without moving the state.
+                    if not (tracking['phase']=='lost' and uncertainty is None and
+                            {**tracking,'phase':old[3]['phase']} == old[3]):
+                        raise ValueError('Changed tracking/covariance requires new state epoch')
+            if quality == 'unseen' or (quality == 'valid' and tracking['phase'] != 'updated'):
+                raise ValueError('Only measurement-updated tracks can be valid')
+        elif old and old[3] is not None:
+            raise ValueError('Tracking extension must not disappear from an established track')
+        history[key] = (last, pt, copy.deepcopy(pos), copy.deepcopy(tracking), copy.deepcopy(uncertainty))
         visible = last is not None and now - last <= ttl
         if last is not None and not is_scanner:
             seen.add(key)
@@ -103,11 +148,18 @@ def convert(metadata, snapshots):
             raise ValueError('reason must be text')
         if quality == 'stale':
             reason = '資料或位置過期；保留最後估計'
-        return {'id': key, 'role': 'scanner' if is_scanner else 'target', 'quality': quality,
+        result = {'id': key, 'role': 'scanner' if is_scanner else 'target', 'quality': quality,
                 'reason': reason, 'visible': visible, 'last_seen': start + last if last is not None else None,
                 'position_at': start + pt if pt is not None else None, 'rssi_dbm': rssi,
-                'position': {**pos, 'frame_id': frame_id, 'wgs84': None} if pos else None,
+                'position': {**pos, 'frame_id': frame_id, 'wgs84': reference.to_wgs84(pos['x_m'],pos['y_m'],pos['z_m']) if reference else None} if pos else None,
                 'age_s': now - last if last is not None else None}
+        if tracking is not None:
+            tracking['state_at'] += start
+            tracking['last_update_at'] += start
+            if uncertainty is not None:
+                uncertainty['at'] += start
+            result.update(tracking=tracking, uncertainty=uncertainty)
+        return result
 
     for snapshot in snapshots:
         if len(frames) >= 20000:
@@ -131,12 +183,15 @@ def convert(metadata, snapshots):
                        'counts': {'inventoried': len(seen), 'visible': sum(d['visible'] for d in devices),
                                   'expected': len(targets)}, 'scanner': scanner, 'devices': devices,
                        'trajectory': [], 'site': {'frame_id': frame_id, 'bounds_m': bounds,
-                                                  'georeference': None, 'configuration_status': 'simulation'},
+                                                  'georeference': copy.deepcopy(geo), 'configuration_status': 'simulation'},
                        'provenance': copy.deepcopy(metadata)})
     if not frames:
         raise ValueError('Empty recording')
     frames[-1]['active'] = False
-    return {'schema_version': '1.0', 'kind': 'ble-inventory-replay', 'frames': frames}
+    result = {'schema_version': '1.0', 'kind': 'ble-inventory-replay', 'frames': frames}
+    if extensions:
+        result['extensions'] = extensions
+    return result
 
 
 def main():

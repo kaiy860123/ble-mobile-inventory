@@ -404,3 +404,10 @@ ISSUE-054結案：37c869d調整CI先build後browser後，run48723105611完整396
 run29在舊operations回放案例進入HeadlessBrowser時未取得CDP，未到網頁斷言；398其他案例通過，發布被擋。舊helper只等15秒、HTTP無獨立短期限、stderr丟棄，進入失敗時沒有退出清理；日誌最後由Actions殺掉殘留Chrome。原因限於觀察到的啟動未就緒，不推定產品回歸。
 
 Codex整合修正AG-001共用browser helper：有界啟動等待30秒、每次CDP探測2秒、程序退出及時終止探測、失敗關session／程序、保留本機stderr及失敗尾段。沒有自動重試或跳過測試。影響所有browser案例，須整套browser及CI重驗；TEST-092保留run29失敗。
+
+
+## ISSUE-059：舊固定目標協方差不能當移動範圍（2026-12-11，接收與交接已本地完成，組員模型待驗）
+
+取得的online_ls.py明示固定Target且累積所有支持點重解，_cov是靜態LS proxy，_axes為截斷1σ軸，confirmed只是歷史確認旗標；直接畫圈無法支持動態目標。Codex交付動態方法與獨立真值驗收要求，新增native協方差契約及直接Web呈現。未替組員改寫原程式或捏造舊340影格範圍。TEST-093驗的是公式／契約／合成接線，不是已改善Gazebo性能。
+
+開發時schema測試缺少jsonschema套件，已列入dev並完成安裝；pip版本範圍在Windows引號被保留而失敗，改需求檔後完成。完整416通過。

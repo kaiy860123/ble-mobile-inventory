@@ -769,3 +769,15 @@ TEST-092的首次公開CI run29（a019f3c）：398passed／1failed（104.87秒�
 ISSUE-058修正後本地整套browser：6passed／64.43秒，兩筆既有aiohttp提示；原operations回放、實體marker／權限及新展示案例全數通過。
 
 TEST-092正式發布完成：來源857ac9f（含a019f3c），Actions run30（48786016447）verify-build／publish成功，399Python／20JS通過。正式網址預設自動載入340影格／6目標、重新開始保留原資料、切換合成12目標與重載恢復team、補充模型預設關閉、2D航照loaded=true／6點，WGS84主顯示緯23.4507511／經120.2855646、JS例外0。入口HTML／CSS／字型與所有相關動態JS／共用chunk、回放／授權檔均HTTP200且SHA與來源／建置一致。證據artifacts/default-showcase-production.json、default-showcase-entry-verification.json及default-showcase-assets-verification.json。原範圍缺失不補造，非實機精度驗收。
+
+
+## TEST-093：移動目標原生協方差契約及組員交接（2026-12-11）
+
+- Python3.12.10／Node22.23.2：完整416passed／81.51秒，兩筆既有aiohttp棄用提示；npm test23passed，build通過。新增16個Python數值／欄位schema／epoch／covariance／history／CLI案例、3個Node原生區域與拒收案例，以及1個真實browser。部份測試重跑以最新來源及CI為準。
+- 解析CV預測：均值、P分塊數值、斷訊P增長；RSSI雅可比對有限差分、Joseph正定／對稱、NIS拒收不假更新。完整raw→canonical時間映射／WGS84、lost撤區域／固定最後狀態、盤點不灌水、非法frame／非對稱／非正定／過期／未宣告擴充等拒收。
+- Node驗證95%橢圓χ²2df的半軸、面積、方向及97頂點；改RSSI／scanner或打開static補充不改native範圍；沒有原生範圍不回退靜止求解。
+- 新Chromium案例1passed／2.83秒：匯入4影格合成原生回放、協方差來源與95%顯示、補充選項停用、2D運動預測位置／範圍變化、失聯無圈、實際最後量測年齡6秒及不合法P拒收。來源合成，未作Gazebo／實機性能驗收。
+- field schema首次測試因dev未安裝jsonschema而失敗；補到dev並安裝jsonschema4.26.0後32個受影響Python案例通過，沒有跳過。Windows帶版本範圍的pip引號失敗，改需求檔安裝；曾在安裝完成前執行schema測試，待安裝完成後重跑成功。無產品資料受影響。
+- 本地交付包含完整修改說明、公式／欄位表、可執行參考／fixture及轉換器；分享包將CRC／SHA及隔離轉換驗證。原始組員ZIP與340影格不修改，RPi／AWS不部署。GitHub發布接續記錄。
+
+分享包v0.1已完成：15個payload檔CRC／SHA讀回一致，解壓到獨立目錄，以Python -S停用site-packages仍可執行包內轉換器，4影格與附帶canonical fixture完全一致。首次隔離子程序stdout因Windows cp950／UTF-8不同而診斷解碼失敗（轉換本身成功），改-X utf8並以bytes擷取重新驗證；舊測試證據保留。最終來源受影響Python32案、Node23案重驗通過，deliverables連結／606個既有遷移hash核對通過。
