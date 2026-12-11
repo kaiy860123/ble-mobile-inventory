@@ -216,3 +216,7 @@ TEST-083／084：完整388回歸、S01編譯、新版真實browser通過後，�
 ### SAR-UI：山難搜救視覺與用詞（2026-12-11）
 
 Codex已完成兩頁統一品牌／主題、訊號目標詞彙、研究原型與來源標籤，保留現有設定／採樣／回放控制。TEST-087：6JS／build／19後端相關／真實Chromium12點及桌機手機主頁通過；RPi離線未部署，不啟動Antigravity或AWS變更。交接HW-012。
+
+### GITHUB-SYNC：公開修改與Pages同步（2026-12-11）
+
+使用者要求修改同步發布，runbook已記 standing規則。91064a1同步120檔公開來源／文件／UI，37c869d修CI順序；TEST-088：396 Linux／6JS／build／Pages、8發射器韌體及5公開資產HTTP／SHA通過。GitHub版已更新；SAR-UI與其他BLE程式在GitHub可閱，RPi v0.4實機部署仍因ISSUE-053待連線。原始實驗／憑證與課程附件保持本地；無AWS或RPi改動。

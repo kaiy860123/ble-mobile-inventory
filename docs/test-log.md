@@ -725,3 +725,7 @@ TEST-084收尾：發現開關切換可能留下過時環境佇列；改每次排
 - 發布須以本輪完整測試、CI與遠端資產核對為證；實際commit／workflow與狀態由最終同步紀錄接續。
 
 TEST-088接續：本機完整396passed／63.29s、6JS與build；91064a1已推送120檔。GitHub首輪因先pytest後build導致marker前置assert失敗（394passed／1skipped），ISSUE-054已修順序；修正提交觸發全套重新驗證，Pages須以修正run及線上SHA核對為準。
+
+TEST-088最終：公開來源91064a1（120檔）及CI順序修正37c869d已推main。修正run48723105611成功：Linux完整396passed／63.89s、6JS、build、Pages及新04路徑RPi包201檔上傳成功，包內無裝置憑證；firmware run48722855494的A01–A06／T01–T02建置成功。初次Pages逐位元組比較遇Windows工作副本CRLF與Git LF差異，改用git show HEAD的已提交來源核對；首頁、sar-theme.css、sar-mark.svg、marker-preview.html及合成PNG共5資產皆HTTP200且SHA256一致。線上標題已為專題全名。
+
+Pages：https://kaiy860123.github.io/ble-mobile-inventory/；教室預覽marker-preview.html為唯讀合成圖，現場USB採樣仍要RPi。公開同步完成不等於RPi更新；ISSUE-053網路限制保留，原始資料／私密設定未上傳。後續已完成修改依runbook同步規則執行，保留未驗／待部署狀態。

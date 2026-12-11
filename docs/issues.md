@@ -377,3 +377,5 @@ ISSUE-053續（2026-12-11／TEST-087）：UI山難搜救主題已本地完成；
 ## ISSUE-054：新瀏覽器案例要求先建置，舊CI順序阻擋Pages（2026-12-11）
 
 GitHub run48722855563在91064a1上1failed／394passed／1skipped，marker browser明確assert Build web first；原流程pytest早於npm ci／build，乾淨Linux checkout沒有web/dist。調整為npm依賴／JS測試／合成demo生成／build後跑完整pytest，再上傳Pages及RPi包。保留測試與前置assert，不跳過新案例。Windows初次git commit的多字引號被命令解析拆開，沒有建立提交；改git commit -F讀本地說明檔成功，未改repo內容或繞過檢查。
+
+ISSUE-054結案：37c869d調整CI先build後browser後，run48723105611完整396passed、JS／build／打包與Pages部署全成功。發布校驗以Git LF來源而非Windows CRLF工作副本比較，5個線上資產SHA一致。失敗run保留，不刪測試或繞過發布門檻。

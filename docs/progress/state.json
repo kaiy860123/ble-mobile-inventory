@@ -273,18 +273,27 @@
       "title": "其他BLE12點定位與候選範圍",
       "owner": "Codex",
       "status": "in_progress",
-      "scope": "本地v0.4完成／測試通過，RPi連線逾時未部署；實體精度待驗",
+      "scope": "本地v0.4完成並已同步GitHub；RPi離線未部署，實體精度待驗",
       "evidence": "TEST-085：393回歸／60相容性／6JS／build／Chromium12點；TEST-086未連線、未傳檔",
-      "next": "等待RPi通電同網路或新IP，備份套用v0.4並驗原頁／實收／跨重啟ID；現場12點真值另測"
+      "next": "等待RPi通電同網路或新IP，部署GitHub已同步的v0.4與搜救UI，現場12點真值另測"
     },
     {
       "id": "SAR-UI",
       "title": "山難搜救主題UI",
       "owner": "Codex",
       "status": "in_progress",
-      "scope": "本地品牌／兩頁主題完成且操作通過，RPi離線未部署",
-      "evidence": "TEST-087：6JS、build、19相關後端、Chromium12點與1440／390px主頁，JS例外0",
-      "next": "RPi恢復後將v0.4與主題來源／兩入口資產備份整合部署，實機複驗"
+      "scope": "本地及GitHub Pages搜救主題已驗／已發布；RPi離線未部署",
+      "evidence": "TEST-087／088：396 Linux、6JS、build、Pages run48723105611與5資產SHA；桌機／手機／12點已驗",
+      "next": "RPi恢復後將v0.4與已發布UI備份整合部署，實機複驗"
+    },
+    {
+      "id": "GITHUB-SYNC",
+      "title": "公開修改及GitHub Pages同步",
+      "owner": "Codex",
+      "status": "verified",
+      "scope": "公開程式／文件同步與新版Pages發布通過；不包含私密資料或RPi部署",
+      "evidence": "TEST-088：91064a1／37c869d，396 Linux回歸、Pages及韌體CI成功、5公開資產SHA一致",
+      "next": "後續完成修改依runbook檢查／提交／推送／確認部署；本地私密實驗資料保留"
     }
   ]
 }
