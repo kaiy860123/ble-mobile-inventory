@@ -22,9 +22,9 @@ test('insufficient, repeated and collinear geometry is rejected, no invented uni
 test('twelve classroom samples produce non-XIAO estimates and regions without evaluation truth',()=>{
  const m=new ClassroomSimulation({noise_db:0,duration_s:5});m.evaluationTruth=()=>{throw new Error('Solver read evaluation truth');};
  for(const p of m.points)capture(m,p.id);
- assert.equal(m.completed.length,12);assert.equal(m.results.length,4);
+ assert.equal(m.completed.length,12);assert.equal(m.results.length,10);
  for(const r of m.results){assert.equal(r.status,'candidate');assert.equal(r.points_used,12);assert.ok(r.region.indices.length>0);assert.ok(r.region.mass_actual>=.9);}
- assert.equal(m.results.filter(r=>r.kind==='other_ble').length,3);
+ assert.equal(m.results.filter(r=>r.kind==='other_ble').length,8);
  const exported=m.recording();assert.equal(exported.source,'simulation');assert.equal(exported.origin,'browser-synthetic');assert.equal(exported.truth_used_by_solver,false);assert.ok(!('truth' in exported));
 });
 test('5-second point excludes warmup, requires four observed second bins, idle does not sample',()=>{
@@ -45,8 +45,8 @@ test('fixed seeds and saved RNG state make repeated and resumed experiments repr
  const resumed=ClassroomSimulation.restore(a.save());capture(a,'P02');capture(resumed,'P02');assert.deepEqual(a.visits,resumed.visits);
 });
 test('other-device switch changes capture roster and visibility without polluting project identity',()=>{
- const m=new ClassroomSimulation({duration_s:5,include_other:false});capture(m,'P01');assert.deepEqual(m.visits[0].records.map(r=>r.device_id).filter((v,i,a)=>a.indexOf(v)===i),['T01']);
- m.settings.include_other=true;m.solve();assert.equal(m.results.length,4);assert.equal(m.results.find(r=>r.kind==='other_ble').points_used,0);
+ const m=new ClassroomSimulation({duration_s:5,include_other:false});capture(m,'P01');assert.deepEqual(m.visits[0].records.map(r=>r.device_id).filter((v,i,a)=>a.indexOf(v)===i),['T01','T02']);
+ m.settings.include_other=true;m.solve();assert.equal(m.results.length,10);assert.equal(m.results.find(r=>r.kind==='other_ble').points_used,0);
 });
 test('invalid persisted physical data, settings, and excessive grids are rejected',()=>{
  const m=new ClassroomSimulation({duration_s:5});capture(m,'P01');const saved=m.save();saved.visits[0].records[0].source='physical';assert.throws(()=>ClassroomSimulation.restore(saved),/觀測/);

@@ -9,8 +9,14 @@ export const classroomDevices=[
  {id:'BLE_6e12a4c873b0',label:'模擬手機',kind:'other_ble',short:'B01'},
  {id:'BLE_98c21f54d7a6',label:'模擬感測器',kind:'other_ble',short:'B02'},
  {id:'BLE_c37a09d158e2',label:'模擬耳機',kind:'other_ble',short:'B03'},
+ {id:'T02',label:'專題標籤02',kind:'project',short:'T02'},
+ {id:'BLE_demo04',label:'模擬手環',kind:'other_ble',short:'B04'},
+ {id:'BLE_demo05',label:'模擬定位器',kind:'other_ble',short:'B05'},
+ {id:'BLE_demo06',label:'模擬手機02',kind:'other_ble',short:'B06'},
+ {id:'BLE_demo07',label:'模擬感測器02',kind:'other_ble',short:'B07'},
+ {id:'BLE_demo08',label:'模擬手錶',kind:'other_ble',short:'B08'},
 ];
-const CLASS_TRUTH=[[1.4,1.7,1],[4.4,1.3,1],[3.6,4.2,1],[1.1,4,1]];
+const CLASS_TRUTH=[[1.4,1.7,1],[4.4,1.3,1],[3.6,4.2,1],[1.1,4,1],[4.9,4.6,1],[.8,2.5,1],[2.6,3.2,1],[4.8,2.6,1],[2.9,.9,1],[2.2,4.8,1]];
 export function random(seed){let s=seed>>>0;return()=>{s+=0x6d2b79f5;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 function normal(rng){return Math.sqrt(-2*Math.log(Math.max(1e-12,rng())))*Math.cos(2*Math.PI*rng());}
 export function median(values){const a=[...values].sort((a,b)=>a-b);const m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;}
@@ -84,7 +90,7 @@ export class ClassroomSimulation{
    for(let sample=0;sample<2;sample++){
     const loss=this.settings.blocked&&d.kind==='other_ble'&&q.x_m<2.5;
     if(loss&&this.rng()<.45)continue;
-    const rssi=-59-i*2-20*Math.log10(distance)+normal(this.rng)*this.settings.noise_db-(loss?7:0);
+    const rssi=-59-(i%4)*2-20*Math.log10(distance)+normal(this.rng)*this.settings.noise_db-(loss?7:0);
     v.records.push({device_id:d.id,rssi_dbm:rssi,second:elapsed,simulation_time_s:this.clock+sample*.5,eligible:elapsed>=1&&elapsed<this.settings.duration_s,source:'simulation'});
    }
   }
@@ -117,8 +123,8 @@ export function validateClassroomSettings(s){
  if(typeof s.include_other!=='boolean'||typeof s.blocked!=='boolean')throw new Error('開關設定不符');
  if(JSON.stringify(s.bounds_m)!==JSON.stringify([0,0,6,5.5])||s.grid_m!==.1||s.region_mass!==.9)throw new Error('展示場域或格點設定不符');
 }
-const FLIGHT_TRUTH=[[24,30,1],[72,60,1],[83,22,1]];
-export const flightDevices=[{id:'T01',label:'搜救標籤01',short:'T01',kind:'project'},{id:'T02',label:'搜救標籤02',short:'T02',kind:'project'},{id:'T03',label:'搜救標籤03',short:'T03',kind:'project'}];
+const FLIGHT_TRUTH=[[24,30,1],[72,60,1],[83,22,1],[12,12,1],[44,15,1],[64,30,1],[37,53,1],[90,67,1],[16,68,1],[55,69,1],[46,37,1],[78,44,1]];
+export const flightDevices=FLIGHT_TRUTH.map((_,i)=>({id:`T${String(i+1).padStart(2,'0')}`,label:`搜救標籤${String(i+1).padStart(2,'0')}`,short:`T${String(i+1).padStart(2,'0')}`,kind:'project'}));
 export function flightData(seed=2411){
  const rng=random(seed),points=[];let t=0;
  for(let row=0;row<5;row++)for(let col=0;col<10;col++){

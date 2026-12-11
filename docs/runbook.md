@@ -108,3 +108,8 @@ TEST-068–070：四點RSSI校正候選通過兩個新位置的離線改善比�
 原控制台／一般回放為operations.html，RPi服務根路由優先送該檔以保留現場功能。新首頁只對獨立合成狀態提供互動，不放寬公開端對RPi設定的控制；CI先build再完整pytest。來源與操作詳docs/design/interactive-showcase.md。
 
 本地可用`npm ci`、`npm run build`後，`python -m http.server 8085 --bind 127.0.0.1 --directory web/dist`開展示。原RPi配置／raw／salt與雲端憑證不參與公開模擬；實機部署仍另按既定驗收。
+
+
+### 3D展示與組員回放
+
+首頁按「組員回放（6目標）」載入340影格，播放／拖曳看座標更新。3D預設航照＋真實DEM，右鍵旋轉；無聯網或WebGL可切「Local平面圖」，資料不受影響。補充RSSI模型範圍開關不改原位置，缺prior／過期不出範圍。新內建飛行12目標、教室10設備；如果瀏覽器留有舊四設備紀錄，按「重設本輪」再自動採滿12點，舊匯出不被改寫。

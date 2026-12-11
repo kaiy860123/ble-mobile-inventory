@@ -48,3 +48,14 @@
 Node數值／狀態測試驗證Python數值對照、P1平移、幾何不足、12點非XIAO、有效秒格、重採／重載、seed、缺測／開關、資料驗證及航線轉彎。真實Chromium以靜態伺服器驗證播放／匯入／12點／非XIAO區域、暫停、真值隔離、JSON下載、localStorage重載、模型設定、手機與自架字型；要求RPi API呼叫0、外部資源0及JS例外0。
 
 測試來源全部為合成，非實機精度驗收。GitHub發布與RPi部署分開；本次不需RPi連線，不改AWS、私密設定、原始實驗或Antigravity暫停排程。實際驗收與CI見TEST-089／090。
+
+
+## R46增量：3D圖資與多目標判讀
+
+預設MapLibre GL JS 5.24.1（BSD-3-Clause），國土測繪中心PHOTO2航照＋Mapzen/AWS Open Data Terrarium DEM；無金鑰、不建立帳戶資源，瀏覽器即時請求，不批次下載或伺服器轉售圖磚。圖內保留來源及原圖浮水印；套件授權隨build附licenses。航照／DEM需聯網，Local公尺圖及純合成計算可獨立操作，無WebGL時自動切Local，圖資離線可手動切Local，座標清單照常工作。
+
+維持共同工作台、灰綠中性底與橘色選取；藍色只編碼其他訊號目標。點加大並有白色外圈；3D點保持地理位置，文字標籤用螢幕空間避讓，原座標不被移動。所有模型區域低透明顯示，選中區域橘色加強；僅繪外邊界，消除內部格線干擾。目標清單常駐X／Y、狀態、面積與RSSI，細節含Z、WGS84及位置時間。過期點灰色虛線保留最後位置。補充RSSI模型MAP以獨立菱形／文字標示，避免把模型範圍當原估計的誤差圈。
+
+飛行合成12目標；教室10設備（2標籤／8非XIAO），沿用12點、5／10秒、缺測與真值隔離。新名單不虛增組員原6目標。組員資料內容為嘉義，不因檔名移到玉山；原定位器位置、更新時間與品質保留。範圍限制見R46契約。
+
+圖資與API參考（2026-12-11查核）：[NLSC介接與授權](https://www.nlsc.gov.tw/cp.aspx?n=1547)、[官方WMTS介接](https://maps.nlsc.gov.tw/S09SOA/pro/Wmts_ajax_main.jsp)、[Terrain Tiles來源及授權](https://registry.opendata.aws/terrain-tiles/)、[MapLibre terrain](https://maplibre.org/maplibre-gl-js/docs/examples/3d-terrain/)。MapLibre初選5.14.0被audit檢出XSS後升至修復版5.24.1，最終npm audit 0。

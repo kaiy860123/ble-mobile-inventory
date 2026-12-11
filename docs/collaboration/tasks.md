@@ -224,3 +224,8 @@ Codex已完成兩頁統一品牌／主題、訊號目標詞彙、研究原型與
 ### SHOWCASE-INTERACTIVE：無RPi雙展示（2026-12-11）
 
 使用者指定unslop＋重構Gazebo／教室兩部分；Codex完成共用工作台、純JS格點模型／已知航位合成、12點非XIAO互動、真值隔離、匯出／重載與原operations保留。TEST-089：397完整Python／15JS／build與真實browser通過；TEST-090待GitHub推送後核CI與公開內容。RPi／AWS／Antigravity不變。
+
+
+### SHOWCASE-TERRAIN：3D圖資與多目標（2026-12-11）
+
+Codex整合前端／數值轉接／組員公開衍生檔；未改組員Gazebo工程。TEST-091完整398Python、19JS、聯網3D與離線備援通過。R46與HW-014定義範圍、公式及限制；公開發布待同任務CI核對。實體與雲端不變，不恢復Antigravity排程。

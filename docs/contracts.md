@@ -106,3 +106,12 @@ config/private/ble-id-salt.bin維持同地址跨重啟匿名ID；salt不匯出�
 本地保存sar-classroom-simulation-v1包含version、設定、visit與RNG狀態；重載中的sampling變interrupted。重採取最新完成visit，不給重採點額外權重。上限120visits／50000records；拒絕physical記錄、壞欄位值及不合設定。此格式不是原RPi或Gazebo錄製的替代。
 
 飛行合成支線以已知模擬航位解算，不反算Anchor。Gazebo匯入限simulation且input_mode=gazebo-results、provenance.origin=gazebo|synthetic的標準回放；保留原演算法位置，缺區域不補造。舊一般回放／現場控制移至operations.html，實體API不變。
+
+
+### R46：地圖與快照RSSI補充分析
+
+web/public/replays/team-chiayi.json是附件的公開展示衍生檔：340影格，6個原目標，保留所有時間、位置／WGS84、RSSI、last_seen、quality與visible；移除敘述及重複版本字串，保留link_prior並記原檔SHA256。原附件留本地忽略位置。scripts/prepare-team-showcase.py可重現。
+
+匯入位置保持原值。snapshot_rssi_static_model是另外的範圍來源：最多24筆／近60秒，僅visible且last_seen距影格0–2.5秒的新接收；同last_seen不重複計算，以該影格scanner座標近似接收位置。須有link_prior.n／sigma、原位置有效且≥6個非退化位置；高度取原位置，格點1m，90%模型權重。缺樣、共線、過期、缺prior時不產生補充範圍。模型MAP另放range_estimate，絕不取代原estimate。快照不是完整封包、時間對準近似，移動目標違反靜止假設，不能當原定位器誤差圈。匯入cache上限96影格。
+
+WGS84優先用記錄的position.wgs84；範圍邊界／缺地理座標則用與coordinates.py同慣例的WGS84 ENU→ECEF反算及rotation_deg。無有效georeference只保留Local圖，不替匯入檔編造原點。合成示範原點明標展示對準。3D為真實DEM、倍率1×；航線與目標標記投影於地表，不是飛行高度的3D重建。

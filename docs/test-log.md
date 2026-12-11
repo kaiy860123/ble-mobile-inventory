@@ -743,3 +743,12 @@ Pages：https://kaiy860123.github.io/ble-mobile-inventory/；教室預覽marker-
 依既定GitHub同步授權，發布前檢查公開來源、secret與diff；CI仍需先build後完整pytest。首頁切雙展示，operations保留原功能，marker-preview轉址進教室；Noto字型隨建置資產自架。實際commit／CI／線上核對接續紀錄，不能只憑本地測試標已發布。
 
 發布完成：來源提交4b309bed840a2c46a776003b65276a21c6054105；[Actions run 24](https://github.com/kaiy860123/ble-mobile-inventory/actions/runs/48773162918)之verify-build與publish均success。公開首頁、operations、marker-preview轉址、圖標、授權及JS／CSS／抽查自架字型均HTTP200，與提交或建置SHA256一致。正式Chromium操作完成12點，4設備估計（3非XIAO皆有範圍），飛行展示可操作、字型載入、RPi API0、JS例外0。證據artifacts/interactive-pages-verification.json與live-showcase-verification.json；均為合成展示，未驗證實機精度。
+
+
+## TEST-091：3D底圖／組員回放／更多目標（2026-12-11）
+
+- Node22.23.2：npm test 19passed；新增WGS84原點／旋轉／與附件地理座標對照、原估計保留、模型範圍獨立、禁止未來／重複快照、缺prior／過期不補範圍、12目標與範圍面積／外邊界。原12點測試改為10設備／8非XIAO，保留數值及真值隔離檢查。
+- Python3.12.10完整398passed／78.92秒，兩筆既有aiohttp棄用提示；最後邊界／標記避讓調整後兩個受影響browser另2passed／14.34秒。初跑Windows cp950解碼中文fixture失敗，改明確UTF-8並用-X utf8重驗，未跳過測試。
+- 真實Chromium聯網探測：MapLibre mapReady=true，航照／terrain均sourceLoaded=true，pitch55度，組員80秒影格6個原標記／4個可解補充區域；位置T01保持(16.92,18.62)，原WGS84不變。公開圖磚實際HTTP200，JS例外0、console0。證據artifacts/terrain-probe.json／png（組員模擬，非實機真值）。不以尚未完成／取消的資源status0宣稱HTTP成功。
+- 獨立browser回歸驗證圖資服務封鎖時仍可操作原資料、6目標、切換平面、原座標與補充MAP分開、補充開關／過期禁區域、390px無水平溢位。一般browser含教室10設備／8非XIAO、真值、匯出／重載；無RPi API。外部資源僅允許已授權航照／高程主機。
+- npm build通過；MapLibre 5.24.1的npm audit為0。選版時曾檢出舊5.14.0 XSS（GHSA-jrc7-96c5-q579），發布來源已修復，見ISSUE-056。原RPi／AWS／韌體與Antigravity未更動；發布證據接續記錄。

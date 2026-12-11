@@ -14,7 +14,7 @@ def test_static_showcase_flight_and_12_point_other_BLE(tmp_path):
     evidence=ROOT/'artifacts/showcase-browser';evidence.mkdir(parents=True,exist_ok=True)
     recording=tmp_path/'gazebo-recording'
     subprocess.run([sys.executable,str(ROOT/'examples/gazebo-web/generate-example.py'),'--output',str(recording)],check=True,capture_output=True)
-    replay=tmp_path/'import.json';replay.write_text(json.dumps(convert(json.loads((recording/'metadata.json').read_text()),[json.loads(l) for l in (recording/'snapshots.jsonl').read_text().splitlines()])),encoding='utf-8')
+    replay=tmp_path/'import.json';replay.write_text(json.dumps(convert(json.loads((recording/'metadata.json').read_text(encoding='utf-8')),[json.loads(l) for l in (recording/'snapshots.jsonl').read_text(encoding='utf-8').splitlines()])),encoding='utf-8')
 
     async def scenario():
         requests=[]
@@ -57,7 +57,7 @@ def test_static_showcase_flight_and_12_point_other_BLE(tmp_path):
                 assert await p.eval("!document.getElementById('class-reset').disabled")
                 await p.eval("document.getElementById('class-auto').click()")
                 await p.wait_until("document.getElementById('class-completed').textContent==='12 / 12'",timeout=25)
-                assert await p.eval("document.getElementById('class-located').textContent==='4 / 4'")
+                assert await p.eval("document.getElementById('class-located').textContent==='10 / 10'")
                 await p.eval("document.querySelector('#class-targets [data-device=\"BLE_6e12a4c873b0\"]').click()")
                 assert await p.eval("document.querySelector('#class-map [data-model-region]')!==null")
                 assert '候選面積' in await p.eval("document.getElementById('class-detail').textContent")
@@ -65,7 +65,7 @@ def test_static_showcase_flight_and_12_point_other_BLE(tmp_path):
                 assert 'dBm' in await p.eval("document.getElementById('class-rssi-rows').textContent")
                 region=await p.eval("document.querySelector('#class-map [data-model-region]').getAttribute('d')")
                 await p.eval("document.getElementById('class-truth').click()")
-                assert await p.eval("document.querySelectorAll('#class-map [data-evaluation-truth]').length")==4
+                assert await p.eval("document.querySelectorAll('#class-map [data-evaluation-truth]').length")==10
                 assert region==await p.eval("document.querySelector('#class-map [data-model-region]').getAttribute('d')")
                 await capture(p,'classroom-desktop.png')
                 await p.send('Page.setDownloadBehavior',{'behavior':'allow','downloadPath':str(tmp_path/'downloads')})
@@ -75,7 +75,7 @@ def test_static_showcase_flight_and_12_point_other_BLE(tmp_path):
                     if download.exists():break
                     await asyncio.sleep(.1)
                 data=json.loads(download.read_text());assert data['source']=='simulation' and data['truth_used_by_solver'] is False
-                assert len(data['estimates'])==4 and not any('truth'==k or k=='evaluation_truth' for k in data)
+                assert len(data['estimates'])==10 and not any('truth'==k or k=='evaluation_truth' for k in data)
                 assert len([v for v in data['visits'] if v['status']=='complete'])==12
                 await p.send('Page.reload');await p.wait_until("document.getElementById('class-completed')?.textContent==='12 / 12' && document.getElementById('tab-classroom')?.getAttribute('aria-selected')==='true'")
                 await p.eval('document.fonts.ready')
@@ -90,7 +90,7 @@ def test_static_showcase_flight_and_12_point_other_BLE(tmp_path):
                 await p.wait_until("document.getElementById('class-completed').textContent==='0 / 12'")
                 assert '1.2m' in await p.eval("document.getElementById('class-assumptions').textContent")
                 await p.eval("document.getElementById('class-other').click()")
-                assert await p.eval("document.querySelectorAll('#class-targets button').length")==1
+                assert await p.eval("document.querySelectorAll('#class-targets button').length")==2
                 await p.eval("document.getElementById('class-blocked').click()")
                 assert await p.eval("document.getElementById('class-blocked').checked")
                 await p.eval("document.getElementById('footer-method').click()")
@@ -98,7 +98,7 @@ def test_static_showcase_flight_and_12_point_other_BLE(tmp_path):
                 assert 'P1' in await p.eval("document.getElementById('method-dialog').textContent")
                 assert not p.exceptions,p.exceptions
                 assert not any(path.startswith('/api') or '/api/' in path for path in requests),requests
-                assert await p.eval("performance.getEntriesByType('resource').every(r=>new URL(r.name).origin===location.origin)")
+                assert await p.eval("performance.getEntriesByType('resource').every(r=>new URL(r.name).origin===location.origin||['wmts.nlsc.gov.tw','s3.amazonaws.com'].includes(new URL(r.name).hostname))")
                 (evidence/'verification.json').write_text(json.dumps({'source':'browser-synthetic, real DOM controls; no RPi','flight_play_seek_import':True,'classroom_all_12':True,'non_XIAO_estimates_and_regions':True,'pause_resume':True,'truth_not_used_by_solver':True,'export_and_reload':True,'settings_and_filters':True,'CJK_self_hosted_font_loaded':True,'mobile_metrics':metrics,'RPi_API_requests':0,'JS_exceptions':p.exceptions},indent=2),encoding='utf-8')
                 await p.close()
         finally:await runner.cleanup()

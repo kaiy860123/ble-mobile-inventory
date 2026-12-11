@@ -385,3 +385,10 @@ ISSUE-054結案：37c869d調整CI先build後browser後，run48723105611完整396
 新公開首頁是純模擬，實體控制仍在operations.html；原獨立安全測試讀index期待disabled實體設定按鈕，屬舊路徑期待。更新為operations且保留原disabled與AWS權限斷言。舊Gazebo browser在文件仍載入時用CDP取得已失效nodeId，改等待ready及run-label再取得節點。完整397重跑通過（TEST-089），沒有跳過。首次工具補丁同檔刪除／新增被拒未修改任何檔，保留原頁至operations後再寫新首頁；中途測試縮排錯誤用py_compile即時發現修正。
 
 另補重載時的RNG狀態保存、未完成visit標interrupted，以及飛行播放按每筆實際模擬時間差除速度計時，避免合成時間與播放倍率混淆；對應Node與browser案例通過。這些是展示／相容性修正，不代表實體精度改善。
+
+
+## ISSUE-056：地圖套件選版及回放呈現修正（2026-12-11，已修正）
+
+初選MapLibre5.14.0經npm audit檢出critical XSS，未發布，升至5.24.1後audit0。新增browser首次因Windows cp950解碼UTF-8 fixture失敗，明定UTF-8後通過。SVGElement沒有HTML hidden屬性，早期3D／平面同時出現；改toggleAttribute(hidden)，browser驗證互斥。候選區域描邊原沿每格／長條內部造成條紋，改只描外邊界且保留多區塊。3D點位不位移，只將文字避讓並增加對比。
+
+附件檔名與metadata場域／飛控不同，採資料內嘉義地理對準、保留原檔SHA及來源，不改稱玉山／PX4驗收。原檔未含區域且註記目標移動，因此補充靜止模型獨立標註／可關閉，過期不畫新範圍，不把補充結果當原演算法改進。TEST-091；未驗真值精度。
