@@ -1,5 +1,13 @@
 # 共用介面 v1.0
 
+2026-12-10已實作獨立 `marker` 模式：`/api/marker/*` 使用 surveyed-marker 實體觀測路徑，掃描XYZ是量測輸入；發射器XY真值仍獨立。原v1.0觀測契約不放寬，GNSS離線入口仍限simulation。設定是 `marker-demo-settings-v1`，點位為 `id,x_m,y_m,z_m`；匯出維持組員 `points.csv(point,x_m,y_m,z_m)` 與 `Pxx/rssi.csv(timestamp,device_id,rssi_dbm)`。詳[操作及契約](handoffs/HW-010-marker-demo.md)。
+
+`GET /api/bootstrap` 在本地提供控制token；所有變更及匯出帶 `X-Control-Token`，拒絕異Origin。設定POST要求settings、expected_revision、session_id；採樣POST要求action=start、point_id、session_id（中止為action=abort）；新輪次POST要求action=new、session_id；解算POST要求session_id、data_revision。過期操作409，非法／真值欄位400。唯讀state及results不要求token；採樣中不能保存、換輪、解算或匯出。服務重啟將未完成visit標interrupted，保留檔案但不解算。
+
+只接受當前S01的physical觀測，序號、時間須遞增，時鐘偏差不超過2秒；採樣期之外不指定貼紙。預設30秒，前5秒／末2秒排除；有效RSSI先每秒取中位數，再每貼紙等權平均，每設備每點至少10個實收秒格。至少6個幾何合格點及已知高度才解XY；A字頭同樣視為未知發射器，不使用舊Anchor XY。結果 `surveyed-marker-estimates-v1` 提供MAP、原組員加權平均／徑向RMS與候選格點集合，附設定／資料／實作hash；不是實驗涵蓋率保證。
+
+2026-12-03 GNSS 支線補充：舊 HTTP／schema v1.0 以下語意不變。已另提供離線 `gnss-ble-recording-v1` 的 CSV 轉接範例，詳見 `docs/handoffs/GNSS-BLE-integration.md`；輸入為 GNSS／融合位置及 BLE 觀測，明標 ENU、同模擬時鐘與位置來源，真值另檔。這不是放寬舊 `/api/observations` 接受 XY；正式 GNSS 服務／網頁支線尚待接入。離線結果也不是既有 replay 格式。
+
 此文件交給 Gazebo 組員；模擬場景、飛控與 RSSI 觀測模型由組員實作。專題內的 `SyntheticSource` 僅是數學測試來源，不能當成 Gazebo 已驗證。
 
 ## 觀測輸入
@@ -64,3 +72,29 @@ JSON Schema：`src/contracts/observation.schema.json`。每批只含 RSSI、ID�
 - `/api/export`：`kind=ble-inventory-replay` 的 JSON；`?format=csv` 為結果表。
 - 完整原始觀測另存在 `data/raw/<run_id>/observations.jsonl`，不是從估計結果逆推。
 - 新開公開頁面在下一筆每秒狀態取得當前畫面；尚無資料或逾 10 秒未收時明確提示。
+# 2026-12-10：Anchor定位開關（不改觀測v1.0）
+
+場地設定的Anchor可選 `positioning_enabled: true|false`，未提供預設true；Target不得使用此欄位，數字／字串不當成布林值。顯式開關須留下至少三個幾何非共線且條件合理的Anchor。此設定僅決定掃描器定位求解可用名單，實際參與仍受新鮮度及測距有效性限制。
+
+停用定位的Anchor仍接收／保存完整BLE觀測、RSSI、已知座標與可見狀態，不改角色，也不影響Target盤點。`devices[].positioning_enabled`回報Anchor設定，`scanner.positioning_anchor_ids`回報設定名單（不是當下收訊數）。BLE／Gazebo觀測schema v1.0不新增此欄位；它屬場地設定而非封包輸入。網頁座標保存會保留此設定。
+
+
+## Gazebo結果回放支線（2026-12-10）
+
+新增獨立離線gazebo-web-recording-v1：metadata.json＋snapshots.jsonl轉ble-inventory-replay。保留組員定位器；接收GNSS／融合掃描器位置與Target估計，不讀真值、不經舊RSSI API、不重新求解。完整欄位、模擬時鐘／UTC映射、完整名單／TTL與來源標示見[組員操作說明](handoffs/Gazebo-Web操作說明.md)。本地合成接線與Web驗證完成，實際Gazebo／AWS即時待驗；不變更觀測v1.0。
+
+### v0.3增補（TEST-083／084已部署）
+
+`/legacy/`保留舊頁，`/legacy/api/*`維持舊契約；單個USB接收器分流專題觀測，貼紙解算不讀舊Anchor XY。`POST /api/marker/visibility`要求控制token、同Origin、精確JSON `{enabled: boolean}`；控制環境BLE顯示與ALL掃描，設定／採樣真值界線不變。state另含other_ble_enabled／supported及獨立other_ble清單，匿名BLE_*不是v1觀測ID。已知高度／固定身分未確認的環境設備不定位。
+
+marker設定新增sampling_mode=fixed|auto、min_valid_seconds、stable_window_s、stable_std_db、stable_drift_db、stable_fraction；舊首版設定載入時補預設，仍保留其原duration／settle／tail，不偷偷改已保存的實驗參數。新預設10秒／安定1秒／尾0秒／至少4個實收秒格。auto最少5秒、依各設備近窗實收中位RSSI的std與前後漂移判斷，到duration上限保留未穩定狀態，缺測不補值。v0.3已部署，過程見TEST-082–084。
+
+v0.3狀態更新：TEST-083／084已完成驗收／部署；以上「待部署」是先前階段紀錄。其他BLE是旁路顯示與分段原始證據，專題v1觀測及XY真值隔離不變。
+
+### v0.4其他BLE定位（本地通過、尚未部署）
+
+marker設定新增other_ble_static_assumed（本次授權假設預設true）、other_ble_height_m（預設工程假設1m），beacon_heights_m允許BLE_加12個十六進位匿名ID的高度覆寫，仍不接受發射器XY。舊設定補欄位，不改原座標／採樣時間，設定revision變更用新輪次保留舊資料。
+
+開關開啟時，停留visit記錄include_environment、開始時的stability_ids；後者包含專題設備與當時可見其他BLE，不讓後來路過／新ID無限制改變自動結束分母。採樣／計算中切換其他BLE回409。環境事件按接收及事件時間共同判斷eligible，與專題RSSI存同visit合法分段；每點每設備實收秒格達門檻、至少6個幾何合格點後用同一profile RSSI求解。結果增加kind、height_source、static_assumed與other_ble_assumptions；原盤點API分母不含BLE_*。
+
+config/private/ble-id-salt.bin維持同地址跨重啟匿名ID；salt不匯出。不同地址不合併；每輪最多128個其他BLE，非實體設備數保證。結果／session及匯出CSV可含BLE_*，舊v1 AT觀測契約未放寬。舊旁路只有RSSI原始檔不自動視為已驗證有效採樣。

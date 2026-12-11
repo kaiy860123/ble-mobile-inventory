@@ -27,6 +27,8 @@ def normalize_config(config):
 
 
 def validate_config(config):
+    from .quality import quality_options
+    quality_options(config)
     if config.get("schema_version") != "1.0":
         raise ValueError("Unsupported site schema_version")
     ids = []
@@ -40,6 +42,8 @@ def validate_config(config):
                 raise ValueError("Anchor needs finite x, y, z in meters")
     if len(ids) != len(set(ids)) or not ids:
         raise ValueError("Device IDs must be nonempty and unique")
+    from .anchor_policy import positioning_anchor_ids
+    positioning_anchor_ids(config)
     for key in ("path_loss_exponent", "anchor_ttl_s", "stale_after_s", "publish_interval_s", "target_window_s", "target_min_baseline_m", "max_residual_m"):
         if not math.isfinite(float(config[key])) or config[key] <= 0:
             raise ValueError(f"{key} must be positive")

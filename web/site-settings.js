@@ -2,7 +2,7 @@
 export function initSiteSettings(context, onState, notify) {
   const button=document.getElementById('settings-button');
   const dialog=document.createElement('dialog');dialog.id='settings-dialog';
-  dialog.innerHTML=`<form id="site-form"><h2>場地與 Anchor 座標</h2><p>座標保存在 RPi，不必重新燒錄 XIAO。保存會開始新巡查，舊紀錄保留。</p><div id="site-fields"></div><h3>Anchor</h3><p>Local 的 z 為場地相對高度；WGS84 高度為橢球高。Target 平面位置由定位計算。</p><div id="anchor-fields"></div><h3>Target 天線高度</h3><div id="target-fields"></div><pre id="site-preview" aria-live="polite"></pre><p id="site-error" role="alert"></p><div class="dialog-actions"><button type="button" class="button secondary" id="site-cancel">取消</button><button type="button" class="button secondary" id="site-reload">重新載入</button><button type="button" class="button secondary" id="site-check">計算預覽</button><button type="submit" class="button primary" id="site-save" disabled>保存並開始新巡查</button></div></form>`;
+  dialog.innerHTML=`<form id="site-form"><h2>場地與 Anchor 座標</h2><p>座標保存在 RPi，不必重新燒錄 XIAO。保存會開始新搜尋任務，舊紀錄保留。</p><div id="site-fields"></div><h3>Anchor</h3><p>Local 的 z 為場地相對高度；WGS84 高度為橢球高。訊號目標平面位置由定位計算。</p><div id="anchor-fields"></div><h3>訊號目標天線高度</h3><div id="target-fields"></div><pre id="site-preview" aria-live="polite"></pre><p id="site-error" role="alert"></p><div class="dialog-actions"><button type="button" class="button secondary" id="site-cancel">取消</button><button type="button" class="button secondary" id="site-reload">重新載入</button><button type="button" class="button secondary" id="site-check">計算預覽</button><button type="submit" class="button primary" id="site-save" disabled>保存並開始新搜尋任務</button></div></form>`;
   document.body.append(dialog);
   const $=id=>dialog.querySelector(`#${id}`),form=$('site-form');
   let revision,original,rows=[],targetRows=[],checked=false,busy=false;
@@ -20,7 +20,7 @@ export function initSiteSettings(context, onState, notify) {
     original=settings;rows=[];targetRows=[];checked=false;$('site-save').disabled=true;$('site-preview').textContent='';
     const box=$('site-fields');box.replaceChildren();box.className='site-grid';
     frame=field(box,'場地座標系 ID',settings.frame_id,'text');
-    scanner=field(box,'RPi 天線高度（m）',settings.scanner_height_m);
+    scanner=field(box,'掃描器天線高度（m）',settings.scanner_height_m);
     status=select(box,'座標量測狀態',[['example','示例／尚未量測'],['measured','已完成場地量測']],settings.configuration_status);
     bounds=['X 最小（m）','Y 最小（m）','X 最大（m）','Y 最大（m）'].map((name,i)=>field(box,name,settings.bounds_m[i]));
     geoEnabled=select(box,'地理對準',[['no','尚無 WGS84 原點'],['yes','啟用 WGS84 原點']],settings.georeference?'yes':'no');
@@ -68,6 +68,6 @@ export function initSiteSettings(context, onState, notify) {
   form.addEventListener('change',invalidate);
   $('site-check').onclick=()=>run(async()=>{const data=await request('/preview',{settings:collect()});
     $('site-preview').textContent=[...data.settings.anchors.map(a=>`${a.id} Local: ${a.position.map(v=>v.toFixed(3)).join(', ')} m${a.computed_wgs84?` · WGS84: ${a.computed_wgs84.latitude_deg.toFixed(7)}, ${a.computed_wgs84.longitude_deg.toFixed(7)}`:''}`),...data.warnings].join('\n');checked=true;});
-  form.onsubmit=e=>{e.preventDefault();if(!checked||busy)return;run(async()=>{const data=await request('',{expected_revision:revision,settings:collect()});onState(data.state);dialog.close();notify('場地設定已保存，已開始新巡查；舊紀錄保留。');});};
+  form.onsubmit=e=>{e.preventDefault();if(!checked||busy)return;run(async()=>{const data=await request('',{expected_revision:revision,settings:collect()});onState(data.state);dialog.close();notify('場地設定已保存，已開始新搜尋任務；舊紀錄保留。');});};
   return {updateAvailability(){const {mode,bootstrap}=context();button.disabled=mode!=='local'||!bootstrap?.settings_editable;button.title=button.disabled?'請在 RPi 本地即時模式設定座標':'';}};
 }

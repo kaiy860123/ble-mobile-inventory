@@ -12,7 +12,7 @@ import time
 parser=argparse.ArgumentParser()
 parser.add_argument("host")
 parser.add_argument("--user",required=True)
-parser.add_argument("--archive",type=Path,default=Path("deliverables/ble-mobile-inventory.tar.gz"))
+parser.add_argument("--archive",type=Path,default=Path("deliverables/04_程式與部署/ble-mobile-inventory.tar.gz"))
 parser.add_argument("--install-service",action="store_true")
 parser.add_argument("--password-auth",action="store_true",help="Use a hidden prompt; password is never a command argument or saved")
 args=parser.parse_args()

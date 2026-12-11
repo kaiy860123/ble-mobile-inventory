@@ -1,0 +1,6181 @@
+{
+  "title": "無人機輔助山難搜救定位與指揮系統",
+  "revision": 2,
+  "date": "2026-12-08",
+  "slideCount": 24,
+  "artifactRef": "artifact_external_52921f87-ac2e-4759-b438-33c5d0855069",
+  "page_id": "page_da3f6c569ad08191a573413da65d167c",
+  "sources": {
+    "S1": "高雄市政府消防局，經四日艱困搜救 消防局尋獲玉山後四峰失聯登山客，2025-12-01。https://fdkc.kcg.gov.tw/News_Content.aspx?n=EF5454228AD21A21&s=BD557EE58C812F38&sms=6BCA88A6633BE86E",
+    "S2": "Bluetooth SIG, Understanding Bluetooth Range. https://www.bluetooth.com/learn-about-bluetooth/key-attributes/range/",
+    "S3": "Bluetooth SIG, Bluetooth Core 5.4 Technical Overview v1.1.1, §1.1.1. https://www.bluetooth.com/wp-content/uploads/2023/02/2301_5.4_Tech_Overview_FINAL.pdf",
+    "S4": "NOAA SARSAT, 406MHz Emergency Distress Beacons. https://www.sarsat.noaa.gov/emergency-406-beacons/",
+    "S5": "Oh & Han (2021), Smart Search System of Autonomous Flight UAVs for Disaster Rescue, Sensors 21(20),6810. https://doi.org/10.3390/s21206810",
+    "S6": "本專題 docs/report/methods.md、src/ble_inventory/positioning.py；室內方法及實作對照。",
+    "S7": "本專題 docs/report/rssi-cascade-experiment.md，TEST-054／055，2026-12-03；static_03凍結後新180秒RSSI資料，66合格位址。",
+    "S8": "本專題 docs/report/report-draft.md、docs/handoffs/HW-003-static-calibration.md，TEST-032／035／037／038／039。",
+    "S9": "本專題 docs/collaboration/tasks.md、docs/reviews/2026-12-05-member-online-ls.md，TEST-056；模擬尚未完整重現。",
+    "S10": "本專題 docs/report/report-draft.md，TEST-027；AWS合成通路已驗、RPi實機上雲待驗。",
+    "S11": "使用者2026-12-08需求與兩張課程參考圖片；NABCDR定義採課程D=Demonstration、R=Resources。",
+    "S12": "Espressif, Introducing ESP32-C3. https://www.espressif.com/en/news/ESP32_C3 ; 晶片具Coded PHY能力不等於既有韌體／掃描端已啟用相容模式。",
+    "V1": "情境估值模型：全部價格、設備壽命、案件數、每案人力與節省時數皆為規劃假設，非市場報價或實測。年度毛人力等值=20×10×2×500=NT$200,000；初期設備NT$150,000÷3年+年度營運NT$30,000=NT$80,000/年；淨資源價值NT$120,000/年。節省1／2／4小時的敏感度為NT$20,000／120,000／320,000/年。",
+    "IMG": "AI概念插圖，非現場照片或已製成設備。內建ImageGen生成；prompt與檔案見docs/report/assets/sar-system-concept-v2-20261208.prompt.txt。圖中文字、資料流及介面說明為原生可編輯物件。"
+  },
+  "slides": [
+    {
+      "page": 1,
+      "title": "封面",
+      "kind": "cover",
+      "speakerNotes": "題目依使用者2026-12-08需求重定向。副標題界定本期是模擬及室內驗證。手環配發與山難指揮為應用規劃，非已完成的山區系統。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/3cg1qx",
+          "index": 0,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(16,45,50,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/ixobm1ob",
+            "kind": "textbox",
+            "position": {
+              "left": 80,
+              "top": 190,
+              "width": 1120,
+              "height": 220
+            },
+            "text": "無人機輔助山難搜救\n定位與指揮系統",
+            "style": {
+              "fontSize": 56,
+              "typeface": "Arial",
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect"
+          },
+          {
+            "id": "sh/jixsf65w",
+            "kind": "textbox",
+            "position": {
+              "left": 84,
+              "top": 440,
+              "width": 1100,
+              "height": 130
+            },
+            "text": "BLE 手環與移動多點定位之模擬及室內驗證\n物聯網導論期末專題　2026.12.08",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Arial",
+              "color": "#B6DAD5",
+              "alignment": "left"
+            },
+            "geometry": "rect"
+          }
+        ]
+      }
+    },
+    {
+      "page": 2,
+      "title": "失聯四天，搜尋需要跨越大片山域",
+      "kind": "news",
+      "refs": [
+        "S1"
+      ],
+      "speakerNotes": "[S1] 高雄市政府消防局，經四日艱困搜救 消防局尋獲玉山後四峰失聯登山客，2025-12-01。https://fdkc.kcg.gov.tw/News_Content.aspx?n=EF5454228AD21A21&s=BD557EE58C812F38&sms=6BCA88A6633BE86E\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/7w9w8e",
+          "index": 1,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/ipw72l03",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "01 問題與現況",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/3q5ob61o",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "失聯四天，搜尋需要跨越大片山域",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/sfyp8vi5",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 176,
+              "width": 1000,
+              "height": 36
+            },
+            "text": "2025.12.01　高雄市政府消防局新聞稿",
+            "style": {
+              "fontSize": 23,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/dg7qh0jq",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 240,
+              "width": 1120,
+              "height": 90
+            },
+            "text": "一名隊員在鹿山往圓峰山屋途中脫隊失聯，\n搜索範圍涵蓋圓峰山屋、東小南山與玉山南峰等區域。",
+            "style": {
+              "fontSize": 31,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/1sfalobe",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 374,
+              "width": 340,
+              "height": 82
+            },
+            "text": "4 天",
+            "style": {
+              "fontSize": 64,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/0r6tcja9",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 460,
+              "width": 340,
+              "height": 38
+            },
+            "text": "搜救歷時",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/zqxsjeto",
+            "kind": "textbox",
+            "position": {
+              "left": 454,
+              "top": 374,
+              "width": 340,
+              "height": 82
+            },
+            "text": "40 人次",
+            "style": {
+              "fontSize": 64,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/epoba9s3",
+            "kind": "textbox",
+            "position": {
+              "left": 454,
+              "top": 460,
+              "width": 340,
+              "height": 38
+            },
+            "text": "三梯次投入",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/dovah4bi",
+            "kind": "textbox",
+            "position": {
+              "left": 844,
+              "top": 374,
+              "width": 340,
+              "height": 82
+            },
+            "text": "2 架次",
+            "style": {
+              "fontSize": 64,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/cnmt8zax",
+            "kind": "textbox",
+            "position": {
+              "left": 844,
+              "top": 460,
+              "width": 340,
+              "height": 38
+            },
+            "text": "直升機支援",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/rmdsfutc",
+            "kind": "shape",
+            "position": {
+              "left": 64,
+              "top": 528,
+              "width": 1152,
+              "height": 0
+            },
+            "geometry": "line",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1.4
+          },
+          {
+            "id": "sh/ql4b6psr",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 556,
+              "width": 1152,
+              "height": 62
+            },
+            "text": "本專題關注：失聯後，能否更早取得可用的位置線索？",
+            "style": {
+              "fontSize": 33,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/5kvad4bm",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "案例摘要依官方新聞稿整理。[S1] 本案沒有使用本系統，不能推論使用後一定能改變救援結果。",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/4zmt4za1",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "02",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 3,
+      "title": "現行搜救：地面搜尋與空中支援",
+      "kind": "current",
+      "refs": [
+        "S1",
+        "S5"
+      ],
+      "speakerNotes": "[S1] 高雄市政府消防局，經四日艱困搜救 消防局尋獲玉山後四峰失聯登山客，2025-12-01。https://fdkc.kcg.gov.tw/News_Content.aspx?n=EF5454228AD21A21&s=BD557EE58C812F38&sms=6BCA88A6633BE86E\n\n[S5] Oh & Han (2021), Smart Search System of Autonomous Flight UAVs for Disaster Rescue, Sensors 21(20),6810. https://doi.org/10.3390/s21206810\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/ab2a53",
+          "index": 2,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/d03y5cvu",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "01 問題與現況",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/czuxw7u9",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "現行搜救：地面搜尋與空中支援",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "tb/4n2hsbml",
+            "kind": "table",
+            "position": {
+              "left": 64,
+              "top": 195,
+              "width": 1152,
+              "height": 318
+            },
+            "text": "搜救方式\t現有作用\t待補的位置資訊\n徒步搜尋\t地面搜索、接觸與救援\t需逐區搜索，移動受地形限制\n直升機支援\t空中協尋、運補與吊掛\t受天候與目視條件影響\n無人機影像\t可見光／熱影像勘查\t遮蔽可能使目標難以辨識",
+            "rows": 4,
+            "cols": 3
+          },
+          {
+            "id": "sh/618vidcz",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 553,
+              "width": 1140,
+              "height": 68
+            },
+            "text": "我們增加一條線索：手環 ID 與沿航線量到的無線訊號",
+            "style": {
+              "fontSize": 34,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/w76tsjax",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "位置線索供指揮官研判，後續仍由搜救隊接觸確認、救援及後送。[S1][S5]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/x8fulobi",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "03",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 4,
+      "title": "系統構想：空中接收，地面研判",
+      "kind": "concept",
+      "refs": [
+        "S2",
+        "S3",
+        "IMG"
+      ],
+      "speakerNotes": "[S2] Bluetooth SIG, Understanding Bluetooth Range. https://www.bluetooth.com/learn-about-bluetooth/key-attributes/range/\n\n[S3] Bluetooth SIG, Bluetooth Core 5.4 Technical Overview v1.1.1, §1.1.1. https://www.bluetooth.com/wp-content/uploads/2023/02/2301_5.4_Tech_Overview_FINAL.pdf\n\n[IMG] AI概念插圖，非現場照片或已製成設備。內建ImageGen生成；prompt與檔案見docs/report/assets/sar-system-concept-v2-20261208.prompt.txt。圖中文字、資料流及介面說明為原生可編輯物件。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/dko67i",
+          "index": 3,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "im/ozapof6p",
+            "kind": "image",
+            "position": {
+              "left": 40,
+              "top": 220,
+              "width": 1200,
+              "height": 400
+            },
+            "fit": "contain",
+            "alt": "AI概念插圖：無線手環、搭載天線／接收器／RPi的無人機、雲端與現場指揮官電腦"
+          },
+          {
+            "id": "sh/uhsn6p4z",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "02 解決構想",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/fi14zulk",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "系統構想：空中接收，地面研判",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/g3a58fm5",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 170,
+              "width": 1150,
+              "height": 48
+            },
+            "text": "入山先配發手環；失聯後，無人機飛近接收，再將候選位置送到指揮端。",
+            "style": {
+              "fontSize": 29,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/25cnap4b",
+            "kind": "shape",
+            "position": {
+              "left": 173,
+              "top": 580,
+              "width": 4,
+              "height": 4
+            },
+            "geometry": "ellipse",
+            "fillColor": "#F8F7F2",
+            "lineColor": "#F8F7F2",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/36l43ulg",
+            "kind": "shape",
+            "position": {
+              "left": 480,
+              "top": 580,
+              "width": 4,
+              "height": 4
+            },
+            "geometry": "ellipse",
+            "fillColor": "#F8F7F2",
+            "lineColor": "#F8F7F2",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/d0nqtony",
+            "kind": "shape",
+            "position": {
+              "left": 808,
+              "top": 580,
+              "width": 4,
+              "height": 4
+            },
+            "geometry": "ellipse",
+            "fillColor": "#F8F7F2",
+            "lineColor": "#F8F7F2",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/czep0j6d",
+            "kind": "shape",
+            "position": {
+              "left": 1108,
+              "top": 580,
+              "width": 4,
+              "height": 4
+            },
+            "geometry": "ellipse",
+            "fillColor": "#F8F7F2",
+            "lineColor": "#F8F7F2",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/ry58re5s",
+            "kind": "shape",
+            "position": {
+              "left": 177,
+              "top": 582,
+              "width": 303,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/qxw7yto7",
+            "kind": "shape",
+            "position": {
+              "left": 484,
+              "top": 582,
+              "width": 324,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/147qx8nu",
+            "kind": "shape",
+            "position": {
+              "left": 812,
+              "top": 582,
+              "width": 296,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/03ep4369",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 222,
+              "width": 190,
+              "height": 60
+            },
+            "text": "無線手環",
+            "style": {
+              "fontSize": 25,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/z258vy5o",
+            "kind": "textbox",
+            "position": {
+              "left": 280,
+              "top": 222,
+              "width": 420,
+              "height": 60
+            },
+            "text": "無人機＋大天線／接收器＋RPi",
+            "style": {
+              "fontSize": 25,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/e1w72toj",
+            "kind": "textbox",
+            "position": {
+              "left": 740,
+              "top": 222,
+              "width": 150,
+              "height": 60
+            },
+            "text": "雲端",
+            "style": {
+              "fontSize": 25,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/987q18n6",
+            "kind": "textbox",
+            "position": {
+              "left": 980,
+              "top": 222,
+              "width": 230,
+              "height": 60
+            },
+            "text": "指揮官＋Web",
+            "style": {
+              "fontSize": 25,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/o7yp836l",
+            "kind": "textbox",
+            "position": {
+              "left": 190,
+              "top": 599,
+              "width": 315,
+              "height": 35
+            },
+            "text": "廣播 ID／接收端量 RSSI",
+            "style": {
+              "fontSize": 21,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/gvuhovmx",
+            "kind": "textbox",
+            "position": {
+              "left": 540,
+              "top": 599,
+              "width": 240,
+              "height": 35
+            },
+            "text": "位置與時間上傳",
+            "style": {
+              "fontSize": 21,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/hw3ixgni",
+            "kind": "textbox",
+            "position": {
+              "left": 870,
+              "top": 599,
+              "width": 320,
+              "height": 35
+            },
+            "text": "Web 顯示／研判派隊",
+            "style": {
+              "fontSize": 21,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/utczml4r",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "AI概念示意，非實機照片。RPi負責記錄／運算；大天線及山區回傳鏈路仍待選型與驗證。[S2][S3]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/vul0vq5c",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "04",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 5,
+      "title": "從概念走向可用系統的條件",
+      "kind": "conditions",
+      "refs": [
+        "S2",
+        "S3",
+        "S12"
+      ],
+      "speakerNotes": "[S2] Bluetooth SIG, Understanding Bluetooth Range. https://www.bluetooth.com/learn-about-bluetooth/key-attributes/range/\n\n[S3] Bluetooth SIG, Bluetooth Core 5.4 Technical Overview v1.1.1, §1.1.1. https://www.bluetooth.com/wp-content/uploads/2023/02/2301_5.4_Tech_Overview_FINAL.pdf\n\n[S12] Espressif, Introducing ESP32-C3. https://www.espressif.com/en/news/ESP32_C3 ; 晶片具Coded PHY能力不等於既有韌體／掃描端已啟用相容模式。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/hn5bo5",
+          "index": 4,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/juxs765g",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "02 解決構想",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/itobe1ov",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "從概念走向可用系統的條件",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/hsva5wna",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 185,
+              "width": 200,
+              "height": 94
+            },
+            "text": "手環端",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/wrm9cr6p",
+            "kind": "textbox",
+            "position": {
+              "left": 279,
+              "top": 185,
+              "width": 937,
+              "height": 94
+            },
+            "text": "週期廣播 ID；廣播頻率、電池容量與配戴方式需一起驗證續航",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/vqds3654",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 287,
+              "width": 200,
+              "height": 94
+            },
+            "text": "空中接收端",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/up4ra1oj",
+            "kind": "textbox",
+            "position": {
+              "left": 279,
+              "top": 287,
+              "width": 937,
+              "height": 94
+            },
+            "text": "接收靈敏度、天線增益與安裝方向，決定能否在航線上持續收包",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/9ova1wny",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 389,
+              "width": 200,
+              "height": 94
+            },
+            "text": "山區環境",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/8nm98r6t",
+            "kind": "textbox",
+            "position": {
+              "left": 279,
+              "top": 389,
+              "width": 937,
+              "height": 94
+            },
+            "text": "植被、人體與機身遮蔽、飛行高度都會改變可用接收距離",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/07qtore9",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 491,
+              "width": 200,
+              "height": 94
+            },
+            "text": "回傳與指揮",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/18zahwvu",
+            "kind": "textbox",
+            "position": {
+              "left": 279,
+              "top": 491,
+              "width": 937,
+              "height": 94
+            },
+            "text": "無行動網路時，需先保留本地資料，再以可用鏈路回傳",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/e5obmhwj",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "掃描器提高發射功率不會直接改善接收手環廣播的距離；Coded PHY須兩端及韌體皆相容。[S2][S3][S12]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/z6hsfmd4",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "05",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 6,
+      "title": "同一個 ID，三個位置的訊號限制",
+      "kind": "multipoint",
+      "refs": [
+        "S6"
+      ],
+      "speakerNotes": "[S6] 本專題 docs/report/methods.md、src/ble_inventory/positioning.py；室內方法及實作對照。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/dapirr",
+          "index": 5,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/wr6tknax",
+            "kind": "shape",
+            "position": {
+              "left": 367,
+              "top": 342,
+              "width": 143,
+              "height": 183
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#183E42",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/bqxcbi9c",
+            "kind": "shape",
+            "position": {
+              "left": 207,
+              "top": 335,
+              "width": 296,
+              "height": 10
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#183E42",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/hcjepwbm",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "02 解決構想",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/gbadgru1",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "同一個 ID，三個位置的訊號限制",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/va1wnmtg",
+            "kind": "shape",
+            "position": {
+              "left": 25.36,
+              "top": 170.36,
+              "width": 349.28,
+              "height": 349.28
+            },
+            "geometry": "ellipse",
+            "lineColor": "#8CAEA4",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/u9svehcb",
+            "kind": "shape",
+            "position": {
+              "left": 340,
+              "top": 165,
+              "width": 340,
+              "height": 340
+            },
+            "geometry": "ellipse",
+            "lineColor": "#4E8F8F",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/18ne1gb6",
+            "kind": "shape",
+            "position": {
+              "left": 250,
+              "top": 415,
+              "width": 220,
+              "height": 220
+            },
+            "geometry": "ellipse",
+            "lineColor": "#B7A16B",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/07exsvul",
+            "kind": "shape",
+            "position": {
+              "left": 193,
+              "top": 338,
+              "width": 14,
+              "height": 14
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/ytobmds3",
+            "kind": "textbox",
+            "position": {
+              "left": 150,
+              "top": 300,
+              "width": 135,
+              "height": 32
+            },
+            "text": "p1，t1",
+            "style": {
+              "fontSize": 23,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/juxcfi98",
+            "kind": "shape",
+            "position": {
+              "left": 503,
+              "top": 328,
+              "width": 14,
+              "height": 14
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/kv6tonat",
+            "kind": "textbox",
+            "position": {
+              "left": 460,
+              "top": 290,
+              "width": 135,
+              "height": 32
+            },
+            "text": "p2，t2",
+            "style": {
+              "fontSize": 23,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/lgfuhsre",
+            "kind": "shape",
+            "position": {
+              "left": 353,
+              "top": 518,
+              "width": 14,
+              "height": 14
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/apobidsr",
+            "kind": "textbox",
+            "position": {
+              "left": 310,
+              "top": 480,
+              "width": 135,
+              "height": 32
+            },
+            "text": "p3，t3",
+            "style": {
+              "fontSize": 23,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/xsfud8ri",
+            "kind": "shape",
+            "position": {
+              "left": 350,
+              "top": 405,
+              "width": 20,
+              "height": 20
+            },
+            "geometry": "ellipse",
+            "fillColor": "#B75C34",
+            "lineColor": "#B75C34",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/ul8buxsv",
+            "kind": "textbox",
+            "position": {
+              "left": 378,
+              "top": 427,
+              "width": 210,
+              "height": 36
+            },
+            "text": "同一手環 ID",
+            "style": {
+              "fontSize": 24,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/vmhcn29g",
+            "kind": "textbox",
+            "position": {
+              "left": 780,
+              "top": 186,
+              "width": 420,
+              "height": 42
+            },
+            "text": "1　收集同一個 ID",
+            "style": {
+              "fontSize": 29,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/32dc721k",
+            "kind": "textbox",
+            "position": {
+              "left": 780,
+              "top": 237,
+              "width": 430,
+              "height": 80
+            },
+            "text": "無人機在 p1、p2、p3 記錄\n時間、位置與 RSSI。",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/214bexkf",
+            "kind": "textbox",
+            "position": {
+              "left": 780,
+              "top": 338,
+              "width": 440,
+              "height": 42
+            },
+            "text": "2　RSSI 換算距離限制",
+            "style": {
+              "fontSize": 29,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/p4fu9cjq",
+            "kind": "textbox",
+            "position": {
+              "left": 780,
+              "top": 389,
+              "width": 430,
+              "height": 80
+            },
+            "text": "每次觀測形成一個距離限制，\n重複觀測增加定位資訊。",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/436tg725",
+            "kind": "textbox",
+            "position": {
+              "left": 780,
+              "top": 492,
+              "width": 440,
+              "height": 42
+            },
+            "text": "3　求最符合觀測的位置",
+            "style": {
+              "fontSize": 29,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/feds321o",
+            "kind": "textbox",
+            "position": {
+              "left": 780,
+              "top": 543,
+              "width": 430,
+              "height": 80
+            },
+            "text": "最小化多點距離殘差，\n並檢查幾何、資料年齡及品質。",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/ud4baxk3",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "理想平面圖示，非量測結果。真實RSSI距離有誤差，圓不一定交於一點；本期先驗證近似靜止Target。[S6]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/h0vu5sju",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "06",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 7,
+      "title": "兩個實驗，各自回答不同問題",
+      "kind": "dual",
+      "refs": [
+        "S6",
+        "S9"
+      ],
+      "speakerNotes": "[S6] 本專題 docs/report/methods.md、src/ble_inventory/positioning.py；室內方法及實作對照。\n\n[S9] 本專題 docs/collaboration/tasks.md、docs/reviews/2026-12-05-member-online-ls.md，TEST-056；模擬尚未完整重現。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/4v5lu4",
+          "index": 6,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/65svilsr",
+            "kind": "shape",
+            "position": {
+              "left": 929.5,
+              "top": 387,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/4bud8vqp",
+            "kind": "shape",
+            "position": {
+              "left": 308.5,
+              "top": 387,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/03edgfqx",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "03 實驗設計",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/14nu9k7i",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "兩個實驗，各自回答不同問題",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/e1wve58r",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 186,
+              "width": 535,
+              "height": 60
+            },
+            "text": "A　Gazebo 無人機模擬",
+            "style": {
+              "fontSize": 36,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/z25c7apc",
+            "kind": "textbox",
+            "position": {
+              "left": 680,
+              "top": 186,
+              "width": 535,
+              "height": 60
+            },
+            "text": "B　室內實體原型",
+            "style": {
+              "fontSize": 36,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/czudcvq1",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 251,
+              "width": 530,
+              "height": 48
+            },
+            "text": "驗證空中航線與定位演算法",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/d0nu5076",
+            "kind": "textbox",
+            "position": {
+              "left": 680,
+              "top": 251,
+              "width": 530,
+              "height": 48
+            },
+            "text": "驗證真實 BLE 與兩階段定位",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/qxcval8v",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 332,
+              "width": 244.5,
+              "height": 110
+            },
+            "text": "GNSS／飛控位置",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/rylc3qpg",
+            "kind": "textbox",
+            "position": {
+              "left": 344.5,
+              "top": 332,
+              "width": 244.5,
+              "height": 110
+            },
+            "text": "多點 RSSI\n定位手環",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/pc3u107a",
+            "kind": "textbox",
+            "position": {
+              "left": 680,
+              "top": 332,
+              "width": 249.5,
+              "height": 110
+            },
+            "text": "六 Anchor\n估計 RPi",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/761wbqtw",
+            "kind": "textbox",
+            "position": {
+              "left": 965.5,
+              "top": 332,
+              "width": 249.5,
+              "height": 110
+            },
+            "text": "移動 RPi\n定位 Target",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/t8jedgb2",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 491,
+              "width": 525,
+              "height": 100
+            },
+            "text": "掃描器位置由導航提供\n可控制GNSS誤差、噪聲與漏收",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/s7adkvah",
+            "kind": "textbox",
+            "position": {
+              "left": 680,
+              "top": 491,
+              "width": 535,
+              "height": 100
+            },
+            "text": "先估掃描器，再估目標\n可觀察真實收訊與誤差傳遞",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/falwfq98",
+            "kind": "shape",
+            "position": {
+              "left": 636,
+              "top": 190,
+              "width": 0,
+              "height": 415
+            },
+            "geometry": "line",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1.4
+          },
+          {
+            "id": "sh/u9cvmlsn",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "共同原則：觀測與真值分開保存；以相同時間／座標評估。室內不外推為山區搜救性能。",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/hw3eh0re",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "07",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 8,
+      "title": "Gazebo：無人機沿航線定位手環",
+      "kind": "gazeboMethod",
+      "refs": [
+        "S9"
+      ],
+      "speakerNotes": "[S9] 本專題 docs/collaboration/tasks.md、docs/reviews/2026-12-05-member-online-ls.md，TEST-056；模擬尚未完整重現。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/pw363h",
+          "index": 7,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/6psj6hgb",
+            "kind": "shape",
+            "position": {
+              "left": 919,
+              "top": 247.5,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/7q1kfmxw",
+            "kind": "shape",
+            "position": {
+              "left": 622,
+              "top": 247.5,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/knq14ry5",
+            "kind": "shape",
+            "position": {
+              "left": 325,
+              "top": 247.5,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/5onm90zu",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "03-A Gazebo 無人機模擬",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/2hgnap0n",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "Gazebo：無人機沿航線定位手環",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/nip4juh8",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 195,
+              "width": 261,
+              "height": 105
+            },
+            "text": "場景與航線\nGNSS／飛控",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/jmh0bmxk",
+            "kind": "textbox",
+            "position": {
+              "left": 361,
+              "top": 195,
+              "width": 261,
+              "height": 105
+            },
+            "text": "BLE 觀測\nRSSI／漏收",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/yl8j2hgz",
+            "kind": "textbox",
+            "position": {
+              "left": 658,
+              "top": 195,
+              "width": 261,
+              "height": 105
+            },
+            "text": "按 ID 累積\n多點定位",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/loz2dcfq",
+            "kind": "textbox",
+            "position": {
+              "left": 955,
+              "top": 195,
+              "width": 261,
+              "height": 105
+            },
+            "text": "對齊獨立真值\n輸出誤差",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "tb/excri98v",
+            "kind": "table",
+            "position": {
+              "left": 64,
+              "top": 345,
+              "width": 1152,
+              "height": 257
+            },
+            "text": "階段\t要做的事\t方法／交付\nG1 場景與觀測\t確認時間、座標、位置來源\t模型參數、觀測、獨立真值分檔\nG2 移動定位\t利用沿途掃描位置估Target\t目前版本：固定目標、WLS／共識\nG3 評估與整合\t凍結設定後用新seeds重跑\t定位誤差、首次定位時間、有效率",
+            "rows": 4,
+            "cols": 3
+          },
+          {
+            "id": "sh/8ra18ry1",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "保留組員既有模型；目前完整重現及確認品質修正待驗，不將程式審查當模擬結果。[S9]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/vu1kj6xs",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "08",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 9,
+      "title": "Gazebo：實驗結果與分段結論",
+      "kind": "gazeboResult",
+      "refs": [
+        "S9"
+      ],
+      "speakerNotes": "[S9] 本專題 docs/collaboration/tasks.md、docs/reviews/2026-12-05-member-online-ls.md，TEST-056；模擬尚未完整重現。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/aoxohw",
+          "index": 8,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/54bm5w3i",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "03-A Gazebo 無人機模擬",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/fyxobq5k",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "Gazebo：實驗結果與分段結論",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "tb/dwju5cva",
+            "kind": "table",
+            "position": {
+              "left": 64,
+              "top": 195,
+              "width": 1152,
+              "height": 315
+            },
+            "text": "實驗情境\t比較目的\tRMSE (m)\t首次定位 (s)\n理想基準\t檢查時間／公式\t\t\nGNSS誤差\t導航誤差如何傳遞\t\t\nRSSI噪聲／漏收\t穩健定位與有效率\t\t\n直線／轉折航線\t幾何與定位速度\t\t",
+            "rows": 5,
+            "cols": 4
+          },
+          {
+            "id": "sh/10f6d0nq",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 541,
+              "width": 1152,
+              "height": 52
+            },
+            "text": "待補：場景／航線圖、版本、run_id、seeds與完整原始紀錄",
+            "style": {
+              "fontSize": 29,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/gz654v65",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "分段小結：介面與方法可說明，G1–G3實際結果及最終結論留白，待組員可重現交付後補齊。[S9]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/rudo7658",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "09",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 10,
+      "title": "I1 訊號前處理：先穩定，再驗證反應速度",
+      "kind": "filterMethod",
+      "refs": [
+        "S6",
+        "S7"
+      ],
+      "speakerNotes": "[S6] 本專題 docs/report/methods.md、src/ble_inventory/positioning.py；室內方法及實作對照。\n\n[S7] 本專題 docs/report/rssi-cascade-experiment.md，TEST-054／055，2026-12-03；static_03凍結後新180秒RSSI資料，66合格位址。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/3m6578",
+          "index": 9,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/nqd8ruhg",
+            "kind": "shape",
+            "position": {
+              "left": 919,
+              "top": 240,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/mp4rypgb",
+            "kind": "shape",
+            "position": {
+              "left": 622,
+              "top": 240,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/9sfqt4zm",
+            "kind": "shape",
+            "position": {
+              "left": 325,
+              "top": 240,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/wrehofi1",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "03-B 室內實際測試",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/vq50vahw",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "I1 訊號前處理：先穩定，再驗證反應速度",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/apwzm50b",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 190,
+              "width": 261,
+              "height": 100
+            },
+            "text": "原始 RSSI\n各設備分流",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/9onit0zq",
+            "kind": "textbox",
+            "position": {
+              "left": 361,
+              "top": 190,
+              "width": 261,
+              "height": 100
+            },
+            "text": "因果中位數\n抑制短時尖峰",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/8nuhkvi5",
+            "kind": "textbox",
+            "position": {
+              "left": 658,
+              "top": 190,
+              "width": 261,
+              "height": 100
+            },
+            "text": "EMA 平滑\n降低波動",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/or690zy1",
+            "kind": "textbox",
+            "position": {
+              "left": 955,
+              "top": 190,
+              "width": 261,
+              "height": 100
+            },
+            "text": "RSSI 測距\n保留原始資料",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/wv694jyd",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 335,
+              "width": 200,
+              "height": 83
+            },
+            "text": "現行範例",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/xwfaxozy",
+            "kind": "textbox",
+            "position": {
+              "left": 279,
+              "top": 335,
+              "width": 937,
+              "height": 83
+            },
+            "text": "中位數 window=3，再用 EMA α=0.65；每個ID各自維護狀態",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/ator29g7",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 426,
+              "width": 200,
+              "height": 83
+            },
+            "text": "測距模型",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/bux8vehs",
+            "kind": "textbox",
+            "position": {
+              "left": 279,
+              "top": 426,
+              "width": 937,
+              "height": 83
+            },
+            "text": "r(d)=P₁ₘ−10n log₁₀(d/1m)+ε\nd̂=1m × 10^((P₁ₘ−s)/(10n))",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/czm9sfit",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 517,
+              "width": 200,
+              "height": 83
+            },
+            "text": "實驗設計",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/d0vqlkze",
+            "kind": "textbox",
+            "position": {
+              "left": 279,
+              "top": 517,
+              "width": 937,
+              "height": 83
+            },
+            "text": "同一段資料比較波動；用合成階躍量反應速度，再另驗移動定位",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/ve1cri1w",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "移動時RSSI本來就會改變。濾波不能把所有變化都當成雜訊；候選流程尚未接入RPi服務。[S6][S7]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/utsbyd0b",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "10",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 11,
+      "title": "I1 結果：平滑與延遲的取捨",
+      "kind": "filterResult",
+      "refs": [
+        "S7"
+      ],
+      "speakerNotes": "[S7] 本專題 docs/report/rssi-cascade-experiment.md，TEST-054／055，2026-12-03；static_03凍結後新180秒RSSI資料，66合格位址。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/gk7iab",
+          "index": 10,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/ulsju5cb",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "03-B 室內實際測試",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/v6103adw",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "I1 結果：平滑與延遲的取捨",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "tb/zq5knmhc",
+            "kind": "table",
+            "position": {
+              "left": 64,
+              "top": 185,
+              "width": 810,
+              "height": 385
+            },
+            "text": "流程\t實機 std (dB)\t合成延遲 (s)\nRaw\t7.643\t0\n現行 m3＋EMA .65\t5.200\t2\nMedian9\t3.688\t4\nM5＋EMA .65\t4.520\t3\nM9＋EMA .65\t3.462\t5\nM9＋EMA .25\t2.742\t10",
+            "rows": 7,
+            "cols": 3
+          },
+          {
+            "id": "sh/tkji10vq",
+            "kind": "textbox",
+            "position": {
+              "left": 923,
+              "top": 220,
+              "width": 300,
+              "height": 90
+            },
+            "text": "−33.4%",
+            "style": {
+              "fontSize": 58,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/6h8jqlcz",
+            "kind": "textbox",
+            "position": {
+              "left": 923,
+              "top": 315,
+              "width": 290,
+              "height": 92
+            },
+            "text": "M9＋EMA .65\n相對現行std下降",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/7i10zqdk",
+            "kind": "textbox",
+            "position": {
+              "left": 923,
+              "top": 447,
+              "width": 290,
+              "height": 52
+            },
+            "text": "代價：5 秒",
+            "style": {
+              "fontSize": 32,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/kfq1ovu9",
+            "kind": "textbox",
+            "position": {
+              "left": 923,
+              "top": 506,
+              "width": 290,
+              "height": 52
+            },
+            "text": "合成無噪階躍延遲",
+            "style": {
+              "fontSize": 24,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/lgzixgve",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "小結：平滑有效，動態精度待驗。實機為新180秒／66環境位址的std中位數；延遲來自1 Hz ±12 dB合成階躍。[S7]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/107q5sj6",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "11",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 12,
+      "title": "I2 室內六 Anchor 估計 RPi 位置",
+      "kind": "scannerMethod",
+      "refs": [
+        "S6",
+        "S8"
+      ],
+      "speakerNotes": "[S6] 本專題 docs/report/methods.md、src/ble_inventory/positioning.py；室內方法及實作對照。\n\n[S8] 本專題 docs/report/report-draft.md、docs/handoffs/HW-003-static-calibration.md，TEST-032／035／037／038／039。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/gvi7at",
+          "index": 11,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/sny9cr29",
+            "kind": "shape",
+            "position": {
+              "left": 328,
+              "top": 370,
+              "width": 29,
+              "height": 165
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/3i58f2ls",
+            "kind": "shape",
+            "position": {
+              "left": 328,
+              "top": 220,
+              "width": 299,
+              "height": 150
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/ihw76xk7",
+            "kind": "shape",
+            "position": {
+              "left": 92,
+              "top": 220,
+              "width": 236,
+              "height": 150
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/8jyh0n6l",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "03-B 室內實際測試",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/9k7its76",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "I2 室內六 Anchor 估計 RPi 位置",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/ydwzud8j",
+            "kind": "shape",
+            "position": {
+              "left": 64,
+              "top": 190,
+              "width": 600,
+              "height": 360
+            },
+            "geometry": "rect",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/zep0nip4",
+            "kind": "shape",
+            "position": {
+              "left": 82,
+              "top": 212,
+              "width": 16,
+              "height": 16
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/nutkra98",
+            "kind": "textbox",
+            "position": {
+              "left": 70,
+              "top": 235,
+              "width": 80,
+              "height": 35
+            },
+            "text": "A01",
+            "style": {
+              "fontSize": 22,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/mtkjy58n",
+            "kind": "shape",
+            "position": {
+              "left": 347,
+              "top": 200,
+              "width": 16,
+              "height": 16
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/9gb2tkre",
+            "kind": "textbox",
+            "position": {
+              "left": 335,
+              "top": 223,
+              "width": 80,
+              "height": 35
+            },
+            "text": "A02",
+            "style": {
+              "fontSize": 22,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/of210fqt",
+            "kind": "shape",
+            "position": {
+              "left": 617,
+              "top": 212,
+              "width": 16,
+              "height": 16
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/zq9kna9c",
+            "kind": "textbox",
+            "position": {
+              "left": 605,
+              "top": 235,
+              "width": 80,
+              "height": 35
+            },
+            "text": "A03",
+            "style": {
+              "fontSize": 22,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/ep0ju58r",
+            "kind": "shape",
+            "position": {
+              "left": 82,
+              "top": 512,
+              "width": 16,
+              "height": 16
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/1sb2p0r2",
+            "kind": "textbox",
+            "position": {
+              "left": 70,
+              "top": 535,
+              "width": 80,
+              "height": 35
+            },
+            "text": "A04",
+            "style": {
+              "fontSize": 22,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/0r21wfqx",
+            "kind": "shape",
+            "position": {
+              "left": 347,
+              "top": 527,
+              "width": 16,
+              "height": 16
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/jmdkzu9g",
+            "kind": "textbox",
+            "position": {
+              "left": 335,
+              "top": 550,
+              "width": 80,
+              "height": 35
+            },
+            "text": "A05",
+            "style": {
+              "fontSize": 22,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/il4j6p8v",
+            "kind": "shape",
+            "position": {
+              "left": 617,
+              "top": 512,
+              "width": 16,
+              "height": 16
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/gfep4721",
+            "kind": "textbox",
+            "position": {
+              "left": 605,
+              "top": 535,
+              "width": 80,
+              "height": 35
+            },
+            "text": "A06",
+            "style": {
+              "fontSize": 22,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/hgnqdc3m",
+            "kind": "shape",
+            "position": {
+              "left": 328,
+              "top": 358,
+              "width": 24,
+              "height": 24
+            },
+            "geometry": "ellipse",
+            "fillColor": "#B75C34",
+            "lineColor": "#B75C34",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/utc72xkb",
+            "kind": "textbox",
+            "position": {
+              "left": 370,
+              "top": 358,
+              "width": 240,
+              "height": 46
+            },
+            "text": "移動 RPi",
+            "style": {
+              "fontSize": 31,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/vel8b2lw",
+            "kind": "shape",
+            "position": {
+              "left": 88,
+              "top": 218,
+              "width": 4,
+              "height": 4
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/4jep872d",
+            "kind": "shape",
+            "position": {
+              "left": 623,
+              "top": 218,
+              "width": 4,
+              "height": 4
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/5knqhc3y",
+            "kind": "shape",
+            "position": {
+              "left": 353,
+              "top": 533,
+              "width": 4,
+              "height": 4
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/do7qlw3u",
+            "kind": "textbox",
+            "position": {
+              "left": 735,
+              "top": 195,
+              "width": 475,
+              "height": 91
+            },
+            "text": "已知：六個Anchor座標與天線高度",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/cf210b2d",
+            "kind": "textbox",
+            "position": {
+              "left": 735,
+              "top": 293,
+              "width": 475,
+              "height": 91
+            },
+            "text": "觀測：各Anchor RSSI換算距離",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/dgvitg3y",
+            "kind": "textbox",
+            "position": {
+              "left": 735,
+              "top": 391,
+              "width": 475,
+              "height": 91
+            },
+            "text": "求解：最小平方初值，再穩健迭代",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/qdkzy1k7",
+            "kind": "textbox",
+            "position": {
+              "left": 735,
+              "top": 489,
+              "width": 475,
+              "height": 91
+            },
+            "text": "條件：至少三個新鮮參考點，且幾何不退化",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/ret0r6ls",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "配置示意非場地真值。需重測新布局；室內斜距以已知高度差轉平面距離。原型為八塊XIAO與一台RPi。[S6][S8]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/0jm14b2p",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "12",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 13,
+      "title": "I2 結果：保留基準，重做六 Anchor 驗證",
+      "kind": "scannerResult",
+      "refs": [
+        "S8"
+      ],
+      "speakerNotes": "[S8] 本專題 docs/report/report-draft.md、docs/handoffs/HW-003-static-calibration.md，TEST-032／035／037／038／039。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/m1cmo9",
+          "index": 12,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/nu1c7i5c",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "03-B 室內實際測試",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/ovad0n6x",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "I2 結果：保留基準，重做六 Anchor 驗證",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "tb/axsjylcv",
+            "kind": "table",
+            "position": {
+              "left": 64,
+              "top": 190,
+              "width": 1152,
+              "height": 315
+            },
+            "text": "資料與情境\t原模型 RMSE (m)\t候選 RMSE (m)\t有效樣本\n四Anchor舊靜止基準\t1.522\t—\t43\n四Anchor保留點RPi\t2.467\t2.745\t45\n新六Anchor定點\t\t\t\n新六Anchor移動\t\t\t",
+            "rows": 5,
+            "cols": 4
+          },
+          {
+            "id": "sh/mpwvaxov",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 536,
+              "width": 1152,
+              "height": 52
+            },
+            "text": "新實驗：固定資料與參數，只改四／六 Anchor 子集",
+            "style": {
+              "fontSize": 31,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/7q5wj25g",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 593,
+              "width": 1152,
+              "height": 40
+            },
+            "text": "同時報全部有效解與共同時點誤差，避免只挑可定位時刻。",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/hk7y9w7y",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "小結：既有候選未改善RPi保留點誤差；六Anchor結果待驗。43筆是同一確認窗的去重樣本，不是43場實驗。[S8]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/wjyx0bqd",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "13",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 14,
+      "title": "I3 移動掃描，分別定位多個 Target",
+      "kind": "targetMethod",
+      "refs": [
+        "S6",
+        "S8"
+      ],
+      "speakerNotes": "[S6] 本專題 docs/report/methods.md、src/ble_inventory/positioning.py；室內方法及實作對照。\n\n[S8] 本專題 docs/report/report-draft.md、docs/handoffs/HW-003-static-calibration.md，TEST-032／035／037／038／039。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/ibtkri",
+          "index": 13,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/b6tg3uto",
+            "kind": "shape",
+            "position": {
+              "left": 560,
+              "top": 540,
+              "width": 110,
+              "height": 11
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/c72hwzu9",
+            "kind": "shape",
+            "position": {
+              "left": 340,
+              "top": 382,
+              "width": 330,
+              "height": 138
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/d8bi54bu",
+            "kind": "shape",
+            "position": {
+              "left": 430,
+              "top": 462,
+              "width": 130,
+              "height": 89
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/32poj65g",
+            "kind": "shape",
+            "position": {
+              "left": 340,
+              "top": 382,
+              "width": 90,
+              "height": 60
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/21gnq14v",
+            "kind": "shape",
+            "position": {
+              "left": 180,
+              "top": 462,
+              "width": 380,
+              "height": 89
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/58n69cn2",
+            "kind": "shape",
+            "position": {
+              "left": 180,
+              "top": 382,
+              "width": 160,
+              "height": 60
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/7u5obm58",
+            "kind": "shape",
+            "position": {
+              "left": 440,
+              "top": 452,
+              "width": 220,
+              "height": 78
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#183E42",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/6twnihon",
+            "kind": "shape",
+            "position": {
+              "left": 190,
+              "top": 452,
+              "width": 230,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#183E42",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/9cj2h83u",
+            "kind": "shape",
+            "position": {
+              "left": 820,
+              "top": 243.5,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/m9s36d4j",
+            "kind": "shape",
+            "position": {
+              "left": 424,
+              "top": 243.5,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/z6hkbyls",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "03-B 室內實際測試",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/e5832t47",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "I3 移動掃描，分別定位多個 Target",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/18z2d83y",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 191,
+              "width": 360,
+              "height": 105
+            },
+            "text": "RPi 沿路移動\n每筆位置＋時間",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/07ql43md",
+            "kind": "textbox",
+            "position": {
+              "left": 460,
+              "top": 191,
+              "width": 360,
+              "height": 105
+            },
+            "text": "掃描 T01／T02\n按 ID 分開累積",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/na1kfil4",
+            "kind": "textbox",
+            "position": {
+              "left": 856,
+              "top": 191,
+              "width": 360,
+              "height": 105
+            },
+            "text": "各自多點求解\n位置與品質",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/obal8nm9",
+            "kind": "shape",
+            "position": {
+              "left": 170,
+              "top": 442,
+              "width": 20,
+              "height": 20
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/ve1kjil0",
+            "kind": "shape",
+            "position": {
+              "left": 420,
+              "top": 442,
+              "width": 20,
+              "height": 20
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/ads3ad4f",
+            "kind": "shape",
+            "position": {
+              "left": 660,
+              "top": 520,
+              "width": 20,
+              "height": 20
+            },
+            "geometry": "ellipse",
+            "fillColor": "#183E42",
+            "lineColor": "#183E42",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/sve5kr6t",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 506,
+              "width": 400,
+              "height": 42
+            },
+            "text": "RPi 掃描位置",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/twn6dwne",
+            "kind": "shape",
+            "position": {
+              "left": 328,
+              "top": 358,
+              "width": 24,
+              "height": 24
+            },
+            "geometry": "ellipse",
+            "fillColor": "#B75C34",
+            "lineColor": "#B75C34",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/i5cnehor",
+            "kind": "shape",
+            "position": {
+              "left": 548,
+              "top": 551,
+              "width": 24,
+              "height": 24
+            },
+            "geometry": "ellipse",
+            "fillColor": "#B75C34",
+            "lineColor": "#B75C34",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/j6l47m5c",
+            "kind": "textbox",
+            "position": {
+              "left": 365,
+              "top": 344,
+              "width": 100,
+              "height": 40
+            },
+            "text": "T01",
+            "style": {
+              "fontSize": 25,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/k7u5gr6h",
+            "kind": "textbox",
+            "position": {
+              "left": 585,
+              "top": 575,
+              "width": 100,
+              "height": 40
+            },
+            "text": "T02",
+            "style": {
+              "fontSize": 25,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/q5kzupc3",
+            "kind": "textbox",
+            "position": {
+              "left": 820,
+              "top": 364,
+              "width": 390,
+              "height": 50
+            },
+            "text": "每個ID一組觀測窗",
+            "style": {
+              "fontSize": 31,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/p4ry1kbi",
+            "kind": "textbox",
+            "position": {
+              "left": 820,
+              "top": 430,
+              "width": 390,
+              "height": 166
+            },
+            "text": "Target先保持靜止\nRPi位置誤差會傳到Target\n觀測窗與基線需足夠\n不足時不輸出新位置",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/o3ihsfud",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "示意非量測結果。RPi估計抖動可能產生假移動基線，需以獨立參考路徑驗證。[S6][S8]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/329gzuts",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "14",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 15,
+      "title": "I3 結果：誤差下降，也要保有足夠有效解",
+      "kind": "targetResult",
+      "refs": [
+        "S8"
+      ],
+      "speakerNotes": "[S8] 本專題 docs/report/report-draft.md、docs/handoffs/HW-003-static-calibration.md，TEST-032／035／037／038／039。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/3qrh3e",
+          "index": 14,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/u1wz2t0v",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "03-B 室內實際測試",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/el4zyhor",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "I3 結果：誤差下降，也要保有足夠有效解",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "tb/sb2hkjqx",
+            "kind": "table",
+            "position": {
+              "left": 64,
+              "top": 195,
+              "width": 1152,
+              "height": 306
+            },
+            "text": "四Anchor舊移動資料\tT01\tT02\n原模型有效位置\t156\t156\n候選有效位置\t19\t132\n共同時點RMSE 原→候選 (m)\t3.656 → 1.874\t2.683 → 2.473\n共同有效樣本\t19\t129",
+            "rows": 5,
+            "cols": 3
+          },
+          {
+            "id": "sh/gnmh076x",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 540,
+              "width": 1140,
+              "height": 58
+            },
+            "text": "決策：候選有效解大幅減少，沒有採用",
+            "style": {
+              "fontSize": 36,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/18vi9c7i",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "小結：誤差與有效解需一起看。TEST-037相同176批配對重播；新六Anchor／移動RPi真值與正式成功率待驗。[S8]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/29oj2ho3",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "15",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 16,
+      "title": "I4 資料上雲，指揮端查看同一筆定位",
+      "kind": "cloudMethod",
+      "refs": [
+        "S10"
+      ],
+      "speakerNotes": "[S10] 本專題 docs/report/report-draft.md，TEST-027；AWS合成通路已驗、RPi實機上雲待驗。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/mo62wb",
+          "index": 15,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/1cfqt03i",
+            "kind": "shape",
+            "position": {
+              "left": 919,
+              "top": 247.5,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/gb6p0fmx",
+            "kind": "shape",
+            "position": {
+              "left": 622,
+              "top": 247.5,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/fax8ralc",
+            "kind": "shape",
+            "position": {
+              "left": 325,
+              "top": 247.5,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/8bu1gnap",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "03-B 室內實際測試",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/7alkni94",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "I4 資料上雲，指揮端查看同一筆定位",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/69cjedsj",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 195,
+              "width": 261,
+              "height": 105
+            },
+            "text": "RPi 定位結果\n保留本地紀錄",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/hgn2tsr6",
+            "kind": "textbox",
+            "position": {
+              "left": 361,
+              "top": 195,
+              "width": 261,
+              "height": 105
+            },
+            "text": "TLS／IoT Core\n裝置發布",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/gfe1k7ql",
+            "kind": "textbox",
+            "position": {
+              "left": 658,
+              "top": 195,
+              "width": 261,
+              "height": 105
+            },
+            "text": "Cognito／WSS\n授權訂閱",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/e9o7y547",
+            "kind": "textbox",
+            "position": {
+              "left": 955,
+              "top": 195,
+              "width": 261,
+              "height": 105
+            },
+            "text": "指揮官 Web\n唯讀展示",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/2do72543",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 350,
+              "width": 1140,
+              "height": 52
+            },
+            "text": "指揮端至少要看見",
+            "style": {
+              "fontSize": 34,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "tb/srqxwnqh",
+            "kind": "table",
+            "position": {
+              "left": 64,
+              "top": 420,
+              "width": 1152,
+              "height": 169
+            },
+            "text": "目標線索\t可信程度\t後續行動\n設備ID、估計位置\n最後觀測／更新時間\t來源、定位品質\n未定位／失聯狀態\t對照地形與其他線索\n由指揮官決定搜尋區",
+            "rows": 2,
+            "cols": 3
+          },
+          {
+            "id": "sh/of6p4fm9",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "現有網頁提供原型位置／狀態與回放；待尋名單、候選範圍與派遣互動屬情境擴充。山區回傳鏈路待驗。[S10]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/pgfqxk3u",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "16",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 17,
+      "title": "I4 結果：雲端合成通路已驗，實機待接",
+      "kind": "cloudResult",
+      "refs": [
+        "S10"
+      ],
+      "speakerNotes": "[S10] 本專題 docs/report/report-draft.md，TEST-027；AWS合成通路已驗、RPi實機上雲待驗。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/sqf71m",
+          "index": 16,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/yt8vq1wb",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "03-B 室內實際測試",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/zuhwj6dw",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "I4 結果：雲端合成通路已驗，實機待接",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "tb/k3a5wj25",
+            "kind": "table",
+            "position": {
+              "left": 64,
+              "top": 195,
+              "width": 1152,
+              "height": 310
+            },
+            "text": "驗證項目\t目前證據\t實機數據\n登入與唯讀\t合成TLS→IoT→WSS通路已驗\t—\nRPi BLE上雲\t尚待完整端到端串接\t\n產生至瀏覽器接收\t待對齊產生／發布／接收時間\t\n斷線／恢復\t待確認本地持續記錄與恢復新鮮度\t",
+            "rows": 5,
+            "cols": 3
+          },
+          {
+            "id": "sh/2xobyxc3",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 546,
+              "width": 1152,
+              "height": 55
+            },
+            "text": "每秒發布 ≠ 已量測的一秒內延遲",
+            "style": {
+              "fontSize": 36,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/p0futcbu",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "小結：部署與合成通路已有證據，實際BLE資料、延遲與恢復待驗，不填造數據。[S10]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/4z6t07u9",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "17",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 18,
+      "title": "NAB：誰需要它，如何產生效益",
+      "kind": "nab",
+      "refs": [
+        "S11"
+      ],
+      "speakerNotes": "[S11] 使用者2026-12-08需求與兩張課程參考圖片；NABCDR定義採課程D=Demonstration、R=Resources。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/fmesz5",
+          "index": 17,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/qtgv2dg3",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "04 NABCDR 與價值",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/rupcviho",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "NAB：誰需要它，如何產生效益",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/cvyd4ny9",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 186,
+              "width": 1130,
+              "height": 54
+            },
+            "text": "N　需要更早取得位置線索",
+            "style": {
+              "fontSize": 36,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/dw7ux8zu",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 254,
+              "width": 1140,
+              "height": 65
+            },
+            "text": "失聯登山者等待救援；搜救隊與指揮官需要知道優先搜尋哪裡。",
+            "style": {
+              "fontSize": 30,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/ex0v6dgz",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 356,
+              "width": 1130,
+              "height": 54
+            },
+            "text": "A　手環廣播，移動接收，多點估計",
+            "style": {
+              "fontSize": 36,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/zy9czihk",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 424,
+              "width": 1140,
+              "height": 65
+            },
+            "text": "BLE標籤與空中掃描器提供觀測，雲端Web共享位置與資料新鮮度。",
+            "style": {
+              "fontSize": 30,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/94v6lgny",
+            "kind": "shape",
+            "position": {
+              "left": 64,
+              "top": 518,
+              "width": 1152,
+              "height": 0
+            },
+            "geometry": "line",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1.4
+          },
+          {
+            "id": "sh/83mpcbmd",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 548,
+              "width": 1150,
+              "height": 74
+            },
+            "text": "B　登山者：增加被發現線索　　搜救隊：集中搜尋資源",
+            "style": {
+              "fontSize": 30,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/n2doj658",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "效益是待驗證主張；本期用模擬與室內原型驗證技術可行性，避免承諾山區救援結果。[S11]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/m1k7a14n",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "18",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 19,
+      "title": "C：在既有搜救方式中補上無線線索",
+      "kind": "competition",
+      "refs": [
+        "S1",
+        "S2",
+        "S4"
+      ],
+      "speakerNotes": "[S1] 高雄市政府消防局，經四日艱困搜救 消防局尋獲玉山後四峰失聯登山客，2025-12-01。https://fdkc.kcg.gov.tw/News_Content.aspx?n=EF5454228AD21A21&s=BD557EE58C812F38&sms=6BCA88A6633BE86E\n\n[S2] Bluetooth SIG, Understanding Bluetooth Range. https://www.bluetooth.com/learn-about-bluetooth/key-attributes/range/\n\n[S4] NOAA SARSAT, 406MHz Emergency Distress Beacons. https://www.sarsat.noaa.gov/emergency-406-beacons/\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/kgry4b",
+          "index": 18,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/k3q1ojut",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "04 NABCDR 與價值",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/l4z2xobe",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "C：在既有搜救方式中補上無線線索",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "tb/x4b69gne",
+            "kind": "table",
+            "position": {
+              "left": 64,
+              "top": 195,
+              "width": 1152,
+              "height": 316
+            },
+            "text": "既有選項\t最適合提供的能力\t本方案的角色\n徒步／直升機\t接觸救援、後送與現場確認\t提供較早的位置線索，配合既有搜救\n影像／熱像無人機\t快速取得可視範圍資訊\t增加設備ID及無線訊號線索\n衛星求救信標 PLB\t透過衛星主動通報救援\tBLE需掃描器飛近，不具衛星通報能力",
+            "rows": 4,
+            "cols": 3
+          },
+          {
+            "id": "sh/zih0vet8",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 552,
+              "width": 1150,
+              "height": 80
+            },
+            "text": "選用前提：事先配發手環，且無人機有機會飛入可收訊範圍",
+            "style": {
+              "fontSize": 32,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/87q1sjup",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "成本、覆蓋與續航優勢尚待驗證；不能以BLE方案取代PLB的遠距通報功能。[S1][S2][S4]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/98z21oba",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "19",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 20,
+      "title": "DR：用什麼展示，還需要什麼投入",
+      "kind": "dr",
+      "refs": [
+        "S8",
+        "S9",
+        "S10",
+        "S11"
+      ],
+      "speakerNotes": "[S8] 本專題 docs/report/report-draft.md、docs/handoffs/HW-003-static-calibration.md，TEST-032／035／037／038／039。\n\n[S9] 本專題 docs/collaboration/tasks.md、docs/reviews/2026-12-05-member-online-ls.md，TEST-056；模擬尚未完整重現。\n\n[S10] 本專題 docs/report/report-draft.md，TEST-027；AWS合成通路已驗、RPi實機上雲待驗。\n\n[S11] 使用者2026-12-08需求與兩張課程參考圖片；NABCDR定義採課程D=Demonstration、R=Resources。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/c0034t",
+          "index": 19,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/bihcf2ho",
+            "kind": "shape",
+            "position": {
+              "left": 820,
+              "top": 312,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/ah8vmxg3",
+            "kind": "shape",
+            "position": {
+              "left": 424,
+              "top": 312,
+              "width": 36,
+              "height": 0
+            },
+            "geometry": "straightConnector1",
+            "lineColor": "#B75C34",
+            "lineWidth": 2
+          },
+          {
+            "id": "sh/k7ads7y5",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "04 NABCDR 與價值",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/l8julczq",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "DR：用什麼展示，還需要什麼投入",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/yl8vqxgz",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 185,
+              "width": 1130,
+              "height": 53
+            },
+            "text": "D　展示一條可追溯的資料鏈",
+            "style": {
+              "fontSize": 36,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/zm1cj2hk",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 258,
+              "width": 360,
+              "height": 108
+            },
+            "text": "指定 ID 收訊\n原始紀錄",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/cjqdo7y9",
+            "kind": "textbox",
+            "position": {
+              "left": 460,
+              "top": 258,
+              "width": 360,
+              "height": 108
+            },
+            "text": "移動後定位\n對照獨立真值",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/xkzuhczu",
+            "kind": "textbox",
+            "position": {
+              "left": 856,
+              "top": 258,
+              "width": 360,
+              "height": 108
+            },
+            "text": "Web 接收\n核對同一筆資料",
+            "style": {
+              "fontSize": 26,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "fillColor": "#E7EEEA",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1
+          },
+          {
+            "id": "sh/wfud0ryd",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 400,
+              "width": 1152,
+              "height": 54
+            },
+            "text": "已具備：廣播原型、四Anchor歷史實驗、雲端合成通路",
+            "style": {
+              "fontSize": 29,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/hg3etwzy",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 455,
+              "width": 1152,
+              "height": 54
+            },
+            "text": "待演示：六Anchor新定位、Gazebo完整重現、實機同步",
+            "style": {
+              "fontSize": 29,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/ra5gzq10",
+            "kind": "shape",
+            "position": {
+              "left": 64,
+              "top": 527,
+              "width": 1152,
+              "height": 0
+            },
+            "geometry": "line",
+            "lineColor": "#B7CCC5",
+            "lineWidth": 1.4
+          },
+          {
+            "id": "sh/69wfql0f",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 552,
+              "width": 1152,
+              "height": 78
+            },
+            "text": "R　8塊XIAO＋1台RPi；模擬工程、量測場地與驗證人力",
+            "style": {
+              "fontSize": 30,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/tc7y10j6",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "戶外另需飛行平台、接收器／天線、手環電池與回傳鏈路；原型不等同可直接部署的搜救裝備。[S8][S9][S10]",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/sbexsvil",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "20",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 21,
+      "title": "情境估值：每年 12 萬元淨資源價值",
+      "kind": "value",
+      "refs": [
+        "V1"
+      ],
+      "speakerNotes": "[V1] 情境估值模型：全部價格、設備壽命、案件數、每案人力與節省時數皆為規劃假設，非市場報價或實測。年度毛人力等值=20×10×2×500=NT$200,000；初期設備NT$150,000÷3年+年度營運NT$30,000=NT$80,000/年；淨資源價值NT$120,000/年。節省1／2／4小時的敏感度為NT$20,000／120,000／320,000/年。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/o8ir11",
+          "index": 20,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/relgfmx8",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "04 NABCDR 與價值",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/qtcf6hgn",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "情境估值：每年 12 萬元淨資源價值",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/dg3yhwfe",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 183,
+              "width": 1150,
+              "height": 102
+            },
+            "text": "NT$ 120,000／年",
+            "style": {
+              "fontSize": 72,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/cfux8ryt",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 291,
+              "width": 1150,
+              "height": 54
+            },
+            "text": "基準情境的淨資源價值，全部輸入均為規劃假設",
+            "style": {
+              "fontSize": 29,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/zilgj6xk",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 395,
+              "width": 420,
+              "height": 56
+            },
+            "text": "毛人力等值 20萬",
+            "style": {
+              "fontSize": 36,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/yhcfa1gz",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 458,
+              "width": 450,
+              "height": 92
+            },
+            "text": "20案 × 10人 × 省2小時\n× NT$500／人時",
+            "style": {
+              "fontSize": 29,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/adgji507",
+            "kind": "textbox",
+            "position": {
+              "left": 547,
+              "top": 407,
+              "width": 70,
+              "height": 70
+            },
+            "text": "−",
+            "style": {
+              "fontSize": 60,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/vep0bahs",
+            "kind": "textbox",
+            "position": {
+              "left": 675,
+              "top": 395,
+              "width": 520,
+              "height": 56
+            },
+            "text": "年度成本 8萬",
+            "style": {
+              "fontSize": 36,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/wfy1kfid",
+            "kind": "textbox",
+            "position": {
+              "left": 675,
+              "top": 458,
+              "width": 535,
+              "height": 92
+            },
+            "text": "設備15萬 ÷ 3年＋營運3萬／年",
+            "style": {
+              "fontSize": 29,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/xg7idkzi",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 577,
+              "width": 1152,
+              "height": 48
+            },
+            "text": "敏感度：每案省1／2／4小時，淨值為2／12／32萬元／年",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/m9wjel0v",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "估計方式與假設見附錄。工時釋出的資源等值，不是已實現現金節省、營收或公司估值；未使用生命價值估算。",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/na507qhg",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "21",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 22,
+      "title": "結論：以可驗證的位置線索支援搜尋",
+      "kind": "conclusion",
+      "refs": [
+        "S7",
+        "S8",
+        "S9",
+        "S10"
+      ],
+      "speakerNotes": "[S7] 本專題 docs/report/rssi-cascade-experiment.md，TEST-054／055，2026-12-03；static_03凍結後新180秒RSSI資料，66合格位址。\n\n[S8] 本專題 docs/report/report-draft.md、docs/handoffs/HW-003-static-calibration.md，TEST-032／035／037／038／039。\n\n[S9] 本專題 docs/collaboration/tasks.md、docs/reviews/2026-12-05-member-online-ls.md，TEST-056；模擬尚未完整重現。\n\n[S10] 本專題 docs/report/report-draft.md，TEST-027；AWS合成通路已驗、RPi實機上雲待驗。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/ma99m6",
+          "index": 21,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/9sj6h0fi",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "04 NABCDR 與價值",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/orap8vyx",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "結論：以可驗證的位置線索支援搜尋",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/3uxo3mh8",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 192,
+              "width": 1152,
+              "height": 65
+            },
+            "text": "可用的位置線索，需要完整證據鏈",
+            "style": {
+              "fontSize": 42,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/i9onuhgn",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 300,
+              "width": 200,
+              "height": 93
+            },
+            "text": "本期已有",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/8fml4nel",
+            "kind": "textbox",
+            "position": {
+              "left": 279,
+              "top": 300,
+              "width": 937,
+              "height": 93
+            },
+            "text": "BLE收訊與失聯功能、室內定位原型、RSSI濾波比較、雲端合成通路",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/t0vmdsf6",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 401,
+              "width": 200,
+              "height": 93
+            },
+            "text": "仍需驗證",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/6d432dwf",
+            "kind": "textbox",
+            "position": {
+              "left": 279,
+              "top": 401,
+              "width": 937,
+              "height": 93
+            },
+            "text": "六Anchor新布局、移動真值、Gazebo完整交付與實機上雲",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/7edkbix0",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 502,
+              "width": 200,
+              "height": 93
+            },
+            "text": "後續導入",
+            "style": {
+              "fontSize": 27,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/kb2l0ne9",
+            "kind": "textbox",
+            "position": {
+              "left": 279,
+              "top": 502,
+              "width": 937,
+              "height": 93
+            },
+            "text": "戶外收訊／續航與回傳測試，再與搜救人員驗證搜尋資訊是否有用",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/lcb29sfu",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "成果定位：以模擬與室內實驗支撐構想；山區搜尋時間及安全效益仍待場域驗證。",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/y9k3ydwj",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "22",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 23,
+      "title": "估值假設與計算明細",
+      "kind": "assumptions",
+      "refs": [
+        "V1"
+      ],
+      "speakerNotes": "[V1] 情境估值模型：全部價格、設備壽命、案件數、每案人力與節省時數皆為規劃假設，非市場報價或實測。年度毛人力等值=20×10×2×500=NT$200,000；初期設備NT$150,000÷3年+年度營運NT$30,000=NT$80,000/年；淨資源價值NT$120,000/年。節省1／2／4小時的敏感度為NT$20,000／120,000／320,000/年。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/awmzl1",
+          "index": 22,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/sbytw3yh",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "附錄",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/7elsbuxs",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "估值假設與計算明細",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "tb/honux876",
+            "kind": "table",
+            "position": {
+              "left": 64,
+              "top": 185,
+              "width": 1152,
+              "height": 353
+            },
+            "text": "估算項目\t基準假設\t計算／金額\n毛效益\t20案／年、10人／案、省2h、500元／人時\t20×10×2×500＝200,000元／年\n初期設備\t無人機80,000、接收器＋RPi20,000\n100個手環×500＝50,000\t合計150,000元，按3年攤提\n年度營運\t維護電池10,000、飛行操作10,000\n保險／資料5,000、訓練5,000\t合計30,000元／年\n年度淨值\t200,000−150,000÷3−30,000\t120,000元／年",
+            "rows": 5,
+            "cols": 3
+          },
+          {
+            "id": "sh/y9g3etsf",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 565,
+              "width": 1152,
+              "height": 56
+            },
+            "text": "年度淨值損平：約8案／年；每案省1小時則約16案",
+            "style": {
+              "fontSize": 29,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/japkny9k",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "全部為規劃假設，非報價／實測。操作按每案1h×500元；損平＝固定成本70,000÷（每案毛效益−500），向上取整。",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/kbilg3a5",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "23",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "page": 24,
+      "title": "參考資料與結果來源",
+      "kind": "references",
+      "refs": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7",
+        "S8",
+        "S9",
+        "S10",
+        "S12"
+      ],
+      "speakerNotes": "[S1] 高雄市政府消防局，經四日艱困搜救 消防局尋獲玉山後四峰失聯登山客，2025-12-01。https://fdkc.kcg.gov.tw/News_Content.aspx?n=EF5454228AD21A21&s=BD557EE58C812F38&sms=6BCA88A6633BE86E\n\n[S2] Bluetooth SIG, Understanding Bluetooth Range. https://www.bluetooth.com/learn-about-bluetooth/key-attributes/range/\n\n[S3] Bluetooth SIG, Bluetooth Core 5.4 Technical Overview v1.1.1, §1.1.1. https://www.bluetooth.com/wp-content/uploads/2023/02/2301_5.4_Tech_Overview_FINAL.pdf\n\n[S4] NOAA SARSAT, 406MHz Emergency Distress Beacons. https://www.sarsat.noaa.gov/emergency-406-beacons/\n\n[S5] Oh & Han (2021), Smart Search System of Autonomous Flight UAVs for Disaster Rescue, Sensors 21(20),6810. https://doi.org/10.3390/s21206810\n\n[S6] 本專題 docs/report/methods.md、src/ble_inventory/positioning.py；室內方法及實作對照。\n\n[S7] 本專題 docs/report/rssi-cascade-experiment.md，TEST-054／055，2026-12-03；static_03凍結後新180秒RSSI資料，66合格位址。\n\n[S8] 本專題 docs/report/report-draft.md、docs/handoffs/HW-003-static-calibration.md，TEST-032／035／037／038／039。\n\n[S9] 本專題 docs/collaboration/tasks.md、docs/reviews/2026-12-05-member-online-ls.md，TEST-056；模擬尚未完整重現。\n\n[S10] 本專題 docs/report/report-draft.md，TEST-027；AWS合成通路已驗、RPi實機上雲待驗。\n\n[S12] Espressif, Introducing ESP32-C3. https://www.espressif.com/en/news/ESP32_C3 ; 晶片具Coded PHY能力不等於既有韌體／掃描端已啟用相容模式。\n\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。",
+      "layout": {
+        "schema": "openai.presentation.layout/v5",
+        "unit": "px",
+        "slide": {
+          "id": "sl/1p2jsz",
+          "index": 23,
+          "layout": {
+            "id": "ly/ozm94nuh",
+            "name": "Blank"
+          },
+          "backgroundColor": "rgba(248,247,242,1)",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "elements": [
+          {
+            "id": "sh/lsva5wjy",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 30,
+              "width": 1130,
+              "height": 34
+            },
+            "text": "附錄",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/mtory10j",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 82,
+              "width": 1152,
+              "height": 83
+            },
+            "text": "參考資料與結果來源",
+            "style": {
+              "fontSize": 41,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/7exs7614",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 183,
+              "width": 200,
+              "height": 60
+            },
+            "text": "現況與無線",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/8f690bi9",
+            "kind": "textbox",
+            "position": {
+              "left": 284,
+              "top": 183,
+              "width": 930,
+              "height": 126
+            },
+            "text": "[S1] 高雄市政府消防局，玉山後四峰搜救，2025-12-01\n[S2–3] Bluetooth SIG：Range、Core 5.4 Technical Overview\n[S4] NOAA SARSAT：406MHz Emergency Distress Beacons",
+            "style": {
+              "fontSize": 25,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/9gfa9gju",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 327,
+              "width": 200,
+              "height": 60
+            },
+            "text": "研究背景",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/uhor2l0f",
+            "kind": "textbox",
+            "position": {
+              "left": 284,
+              "top": 327,
+              "width": 930,
+              "height": 126
+            },
+            "text": "[S5] Oh & Han（2021），Sensors 21(20), 6810\nSmart Search System of Autonomous Flight UAVs for Disaster Rescue\nDOI：10.3390/s21206810",
+            "style": {
+              "fontSize": 25,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/vixsbq10",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 471,
+              "width": 200,
+              "height": 60
+            },
+            "text": "本專題證據",
+            "style": {
+              "fontSize": 28,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "bold": true,
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/5cju1k32",
+            "kind": "textbox",
+            "position": {
+              "left": 284,
+              "top": 471,
+              "width": 930,
+              "height": 126
+            },
+            "text": "[S6–10] methods、TEST-032／035／037／038／039、\nTEST-054／055、TEST-056模擬審查、TEST-027雲端合成通路",
+            "style": {
+              "fontSize": 25,
+              "typeface": "Microsoft JhengHei",
+              "color": "#183E42",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/4bqd8f2h",
+            "kind": "textbox",
+            "position": {
+              "left": 64,
+              "top": 643,
+              "width": 1110,
+              "height": 58
+            },
+            "text": "完整URL與資料限制列於各頁講者備註。網路來源查核2026-12-08；插圖為AI概念示意，非新聞照片。",
+            "style": {
+              "fontSize": 19,
+              "typeface": "Microsoft JhengHei",
+              "color": "#5C7070",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          },
+          {
+            "id": "sh/jahczalc",
+            "kind": "textbox",
+            "position": {
+              "left": 1180,
+              "top": 657,
+              "width": 45,
+              "height": 28
+            },
+            "text": "24",
+            "style": {
+              "fontSize": 20,
+              "typeface": "Microsoft JhengHei",
+              "color": "#B75C34",
+              "alignment": "left"
+            },
+            "geometry": "rect",
+            "lineWidth": 0
+          }
+        ]
+      }
+    }
+  ],
+  "valuation": {
+    "currency": "TWD",
+    "status": "illustrative assumptions, not measured or quoted",
+    "effective_missions_per_year": 20,
+    "searchers_per_mission": 10,
+    "saved_hours_per_searcher": 2,
+    "shadow_value_per_person_hour": 500,
+    "capex": {
+      "drone": 80000,
+      "receiver_rpi": 20000,
+      "bracelets": 50000
+    },
+    "asset_life_years": 3,
+    "annual_fixed_opex": {
+      "maintenance_battery": 10000,
+      "insurance_data": 5000,
+      "training": 5000
+    },
+    "operator_hours_per_mission": 1,
+    "operator_rate_per_hour": 500,
+    "results": {
+      "capex": 150000,
+      "annual_cost": 80000,
+      "gross": 200000,
+      "net": 120000,
+      "sensitivity": [
+        {
+          "saved_hours": 1,
+          "net": 20000
+        },
+        {
+          "saved_hours": 2,
+          "net": 120000
+        },
+        {
+          "saved_hours": 4,
+          "net": 320000
+        }
+      ],
+      "break_even_missions": [
+        {
+          "saved_hours": 1,
+          "count": 16
+        },
+        {
+          "saved_hours": 2,
+          "count": 8
+        }
+      ]
+    }
+  },
+  "authoringSource": "import {sources as priorSources} from './final-sar-deck-20261208.mjs';\nexport const sources={...priorSources,V1:'情境估值模型：全部價格、設備壽命、案件數、每案人力與節省時數皆為規劃假設，非市場報價或實測。年度毛人力等值=20×10×2×500=NT$200,000；初期設備NT$150,000÷3年+年度營運NT$30,000=NT$80,000/年；淨資源價值NT$120,000/年。節省1／2／4小時的敏感度為NT$20,000／120,000／320,000/年。',IMG:'AI概念插圖，非現場照片或已製成設備。內建ImageGen生成；prompt與檔案見docs/report/assets/sar-system-concept-v2-20261208.prompt.txt。圖中文字、資料流及介面說明為原生可編輯物件。'};\nexport const meta=[\n ['失聯四天，搜尋需要跨越大片山域','news',['S1']],\n ['現行搜救：地面搜尋與空中支援','current',['S1','S5']],\n ['系統構想：空中接收，地面研判','concept',['S2','S3','IMG']],\n ['從概念走向可用系統的條件','conditions',['S2','S3','S12']],\n ['同一個 ID，三個位置的訊號限制','multipoint',['S6']],\n ['兩個實驗，各自回答不同問題','dual',['S6','S9']],\n ['Gazebo：無人機沿航線定位手環','gazeboMethod',['S9']],\n ['Gazebo：實驗結果與分段結論','gazeboResult',['S9']],\n ['I1 訊號前處理：先穩定，再驗證反應速度','filterMethod',['S6','S7']],\n ['I1 結果：平滑與延遲的取捨','filterResult',['S7']],\n ['I2 室內六 Anchor 估計 RPi 位置','scannerMethod',['S6','S8']],\n ['I2 結果：保留基準，重做六 Anchor 驗證','scannerResult',['S8']],\n ['I3 移動掃描，分別定位多個 Target','targetMethod',['S6','S8']],\n ['I3 結果：誤差下降，也要保有足夠有效解','targetResult',['S8']],\n ['I4 資料上雲，指揮端查看同一筆定位','cloudMethod',['S10']],\n ['I4 結果：雲端合成通路已驗，實機待接','cloudResult',['S10']],\n ['NAB：誰需要它，如何產生效益','nab',['S11']],\n ['C：在既有搜救方式中補上無線線索','competition',['S1','S2','S4']],\n ['DR：用什麼展示，還需要什麼投入','dr',['S8','S9','S10','S11']],\n ['情境估值：每年 12 萬元淨資源價值','value',['V1']],\n ['結論：以可驗證的位置線索支援搜尋','conclusion',['S7','S8','S9','S10']],\n ['估值假設與計算明細','assumptions',['V1']],\n ['參考資料與結果來源','references',['S1','S2','S3','S4','S5','S6','S7','S8','S9','S10','S12']]\n].map(([title,kind,refs],i)=>({page:i+2,title,kind,refs}));\nconst C={ink:'#183E42',muted:'#5C7070',accent:'#B75C34',paper:'#F8F7F2',light:'#E7EEEA',line:'#B7CCC5'};\nconst asset='D:/1_Kevin個人/115年台大在職專班/1_就學/115-1/物聯網導論 (COMME5047)/專題/docs/report/assets/sar-system-concept-v2-20261208.png';\nfunction t(s,text,x,y,w,h,size=28,color=C.ink,bold=false){const q=s.shapes.add({geometry:'textbox',position:{left:x,top:y,width:w,height:h},fill:'none',line:{fill:'none',width:0}});q.text=text;q.text.style={typeface:'Microsoft JhengHei',fontSize:size,color,bold};q.text.insets=0;return q;}\nfunction rule(s,x,y,w,color=C.line){return s.shapes.add({geometry:'line',position:{left:x,top:y,width:w,height:0},line:{fill:color,width:1.4}});}\nfunction box(s,text,x,y,w,h,size=26){const q=s.shapes.add({geometry:'rect',position:{left:x,top:y,width:w,height:h},fill:C.light,line:{fill:C.line,width:1}});q.text=text;q.text.style={typeface:'Microsoft JhengHei',fontSize:size,color:C.ink,bold:true};return q;}\nfunction dot(s,x,y,r=7,fill=C.ink){return s.shapes.add({geometry:'ellipse',position:{left:x-r,top:y-r,width:r*2,height:r*2},fill,line:{fill,width:1}});}\nfunction connect(s,a,b,{dash=false,from='right',to='left',color=C.accent}={}){return s.shapes.connect(a,b,{kind:'straight',fromSide:from,toSide:to,line:{fill:color,width:2,style:dash?'dashed':'solid'},tail:{type:'arrow',width:'med',length:'med'}});}\nfunction foot(s,text){t(s,text,64,643,1110,58,19,C.muted);}\nfunction rows(s,arr,y=190,rowH=104,x=64,w=1152){arr.forEach(([k,v],i)=>{t(s,k,x,y+i*rowH,200,rowH-8,27,C.accent,true);t(s,v,x+215,y+i*rowH,w-215,rowH-8,28);});}\nfunction table(s,values,{x=64,y=195,w=1152,h=340,widths,size=24}={}){const cols=values[0].length;const tb=s.tables.add({rows:values.length,columns:cols,left:x,top:y,width:w,height:h,columnTracks:(widths||Array(cols).fill(1)).map(value=>({mode:'fr',value})),values});tb.borders.assign({fill:'#D4DEDA',width:1,style:'solid'});for(let r=0;r<values.length;r++)for(let c=0;c<cols;c++){const cell=tb.getCell(r,c);cell.fill=r===0?C.ink:C.paper;cell.text.style={typeface:'Microsoft JhengHei',fontSize:size,color:r===0?'#FFFFFF':C.ink,bold:r===0};}return tb;}\nfunction flow(s,labels,{x=64,y=250,w=1152,h=95,size=26}={}){const bw=(w-(labels.length-1)*36)/labels.length;const a=labels.map((v,i)=>box(s,v,x+i*(bw+36),y,bw,h,size));a.slice(1).forEach((q,i)=>connect(s,a[i],q));return a;}\nfunction section(p){return p<=3?'01 問題與現況':p<=6?'02 解決構想':p===7?'03 實驗設計':p<=9?'03-A Gazebo 無人機模擬':p<=17?'03-B 室內實際測試':p<=22?'04 NABCDR 與價值':'附錄';}\nfunction multiDiagram(s,{x=60,y=205,scale=1}={}){const p=[[140,140],[450,130],[300,320]],q=[300,210];const rr=p.map(a=>Math.hypot(a[0]-q[0],a[1]-q[1]));p.forEach((a,i)=>{const r=rr[i];s.shapes.add({geometry:'ellipse',position:{left:x+(a[0]-r)*scale,top:y+(a[1]-r)*scale,width:2*r*scale,height:2*r*scale},fill:'none',line:{fill:i===0?'#8CAEA4':i===1?'#4E8F8F':'#B7A16B',width:2,style:'dashed'}});});const ns=p.map((a,i)=>{const z=dot(s,x+a[0]*scale,y+a[1]*scale,7);t(s,`p${i+1}，t${i+1}`,x+(a[0]-50)*scale,y+(a[1]-45)*scale,135,32,23,C.ink,true);return z;});connect(s,ns[0],ns[1],{color:C.ink});connect(s,ns[1],ns[2],{color:C.ink,from:'bottom',to:'right'});dot(s,x+q[0]*scale,y+q[1]*scale,10,C.accent);t(s,'同一手環 ID',x+(q[0]+18)*scale,y+(q[1]+12)*scale,210,36,24,C.accent,true);}\nconst bodies={\nnews(s){\n t(s,'2025.12.01　高雄市政府消防局新聞稿',64,176,1000,36,23,C.muted).hyperlink={uri:'https://fdkc.kcg.gov.tw/News_Content.aspx?n=EF5454228AD21A21&s=BD557EE58C812F38&sms=6BCA88A6633BE86E',isExternal:true};\n t(s,'一名隊員在鹿山往圓峰山屋途中脫隊失聯，\\n搜索範圍涵蓋圓峰山屋、東小南山與玉山南峰等區域。',64,240,1120,90,31);\n const stats=[['4 天','搜救歷時'],['40 人次','三梯次投入'],['2 架次','直升機支援']];stats.forEach(([n,l],i)=>{const x=64+i*390;t(s,n,x,374,340,82,64,C.accent,true);t(s,l,x,460,340,38,27);});\n rule(s,64,528,1152);t(s,'本專題關注：失聯後，能否更早取得可用的位置線索？',64,556,1152,62,33,C.ink,true);\n foot(s,'案例摘要依官方新聞稿整理。[S1] 本案沒有使用本系統，不能推論使用後一定能改變救援結果。');\n},\ncurrent(s){table(s,[['搜救方式','現有作用','待補的位置資訊'],['徒步搜尋','地面搜索、接觸與救援','需逐區搜索，移動受地形限制'],['直升機支援','空中協尋、運補與吊掛','受天候與目視條件影響'],['無人機影像','可見光／熱影像勘查','遮蔽可能使目標難以辨識']],{h:318,widths:[.8,1,1.15],size:26});t(s,'我們增加一條線索：手環 ID 與沿航線量到的無線訊號',64,553,1140,68,34,C.accent,true);foot(s,'位置線索供指揮官研判，後續仍由搜救隊接觸確認、救援及後送。[S1][S5]');},\nconcept(s){\n t(s,'入山先配發手環；失聯後，無人機飛近接收，再將候選位置送到指揮端。',64,170,1150,48,29);\n s.images.add({path:asset,fit:'contain',position:{left:40,top:220,width:1200,height:400},alt:'AI概念插圖：無線手環、搭載天線／接收器／RPi的無人機、雲端與現場指揮官電腦'}).sendToBack();\n const pts=[175,482,810,1110].map(x=>dot(s,x,582,2,C.paper));\n connect(s,pts[0],pts[1]).bringToFront();connect(s,pts[1],pts[2]).bringToFront();connect(s,pts[2],pts[3]).bringToFront();\n [['無線手環',64,190],['無人機＋大天線／接收器＋RPi',280,420],['雲端',740,150],['指揮官＋Web',980,230]].forEach(([v,x,w])=>t(s,v,x,222,w,60,25,C.ink,true));\n t(s,'廣播 ID／接收端量 RSSI',190,599,315,35,21,C.accent,true);t(s,'位置與時間上傳',540,599,240,35,21,C.accent,true);t(s,'Web 顯示／研判派隊',870,599,320,35,21,C.accent,true);\n foot(s,'AI概念示意，非實機照片。RPi負責記錄／運算；大天線及山區回傳鏈路仍待選型與驗證。[S2][S3]');\n},\nconditions(s){rows(s,[['手環端','週期廣播 ID；廣播頻率、電池容量與配戴方式需一起驗證續航'],['空中接收端','接收靈敏度、天線增益與安裝方向，決定能否在航線上持續收包'],['山區環境','植被、人體與機身遮蔽、飛行高度都會改變可用接收距離'],['回傳與指揮','無行動網路時，需先保留本地資料，再以可用鏈路回傳']],185,102);foot(s,'掃描器提高發射功率不會直接改善接收手環廣播的距離；Coded PHY須兩端及韌體皆相容。[S2][S3][S12]');},\nmultipoint(s){multiDiagram(s);t(s,'1　收集同一個 ID',780,186,420,42,29,C.accent,true);t(s,'無人機在 p1、p2、p3 記錄\\n時間、位置與 RSSI。',780,237,430,80,27);t(s,'2　RSSI 換算距離限制',780,338,440,42,29,C.accent,true);t(s,'每次觀測形成一個距離限制，\\n重複觀測增加定位資訊。',780,389,430,80,27);t(s,'3　求最符合觀測的位置',780,492,440,42,29,C.accent,true);t(s,'最小化多點距離殘差，\\n並檢查幾何、資料年齡及品質。',780,543,430,80,27);foot(s,'理想平面圖示，非量測結果。真實RSSI距離有誤差，圓不一定交於一點；本期先驗證近似靜止Target。[S6]');},\ndual(s){\n t(s,'A　Gazebo 無人機模擬',64,186,535,60,36,C.accent,true);t(s,'B　室內實體原型',680,186,535,60,36,C.accent,true);\n t(s,'驗證空中航線與定位演算法',64,251,530,48,28);t(s,'驗證真實 BLE 與兩階段定位',680,251,530,48,28);\n flow(s,['GNSS／飛控位置','多點 RSSI\\n定位手環'],{x:64,y:332,w:525,h:110,size:27});flow(s,['六 Anchor\\n估計 RPi','移動 RPi\\n定位 Target'],{x:680,y:332,w:535,h:110,size:27});\n t(s,'掃描器位置由導航提供\\n可控制GNSS誤差、噪聲與漏收',64,491,525,100,28);t(s,'先估掃描器，再估目標\\n可觀察真實收訊與誤差傳遞',680,491,535,100,28);\n s.shapes.add({geometry:'line',position:{left:636,top:190,width:0,height:415},line:{fill:C.line,width:1.4}});\n foot(s,'共同原則：觀測與真值分開保存；以相同時間／座標評估。室內不外推為山區搜救性能。');\n},\ngazeboMethod(s){flow(s,['場景與航線\\nGNSS／飛控','BLE 觀測\\nRSSI／漏收','按 ID 累積\\n多點定位','對齊獨立真值\\n輸出誤差'],{y:195,h:105});table(s,[['階段','要做的事','方法／交付'],['G1 場景與觀測','確認時間、座標、位置來源','模型參數、觀測、獨立真值分檔'],['G2 移動定位','利用沿途掃描位置估Target','目前版本：固定目標、WLS／共識'],['G3 評估與整合','凍結設定後用新seeds重跑','定位誤差、首次定位時間、有效率']],{y:345,h:257,widths:[.8,1.05,1.3],size:24});foot(s,'保留組員既有模型；目前完整重現及確認品質修正待驗，不將程式審查當模擬結果。[S9]');},\ngazeboResult(s){table(s,[['實驗情境','比較目的','RMSE (m)','首次定位 (s)'],['理想基準','檢查時間／公式','',''],['GNSS誤差','導航誤差如何傳遞','',''],['RSSI噪聲／漏收','穩健定位與有效率','',''],['直線／轉折航線','幾何與定位速度','','']],{h:315,widths:[1.1,1.3,.8,.9],size:25});t(s,'待補：場景／航線圖、版本、run_id、seeds與完整原始紀錄',64,541,1152,52,29,C.accent,true);foot(s,'分段小結：介面與方法可說明，G1–G3實際結果及最終結論留白，待組員可重現交付後補齊。[S9]');},\nfilterMethod(s){flow(s,['原始 RSSI\\n各設備分流','因果中位數\\n抑制短時尖峰','EMA 平滑\\n降低波動','RSSI 測距\\n保留原始資料'],{y:190,h:100});rows(s,[['現行範例','中位數 window=3，再用 EMA α=0.65；每個ID各自維護狀態'],['測距模型','r(d)=P₁ₘ−10n log₁₀(d/1m)+ε\\nd̂=1m × 10^((P₁ₘ−s)/(10n))'],['實驗設計','同一段資料比較波動；用合成階躍量反應速度，再另驗移動定位']],335,91);foot(s,'移動時RSSI本來就會改變。濾波不能把所有變化都當成雜訊；候選流程尚未接入RPi服務。[S6][S7]');},\nfilterResult(s){table(s,[['流程','實機 std (dB)','合成延遲 (s)'],['Raw','7.643','0'],['現行 m3＋EMA .65','5.200','2'],['Median9','3.688','4'],['M5＋EMA .65','4.520','3'],['M9＋EMA .65','3.462','5'],['M9＋EMA .25','2.742','10']],{x:64,y:185,w:810,h:385,widths:[1.6,1,1],size:25});t(s,'−33.4%',923,220,300,90,58,C.accent,true);t(s,'M9＋EMA .65\\n相對現行std下降',923,315,290,92,27);t(s,'代價：5 秒',923,447,290,52,32,C.accent,true);t(s,'合成無噪階躍延遲',923,506,290,52,24,C.muted);foot(s,'小結：平滑有效，動態精度待驗。實機為新180秒／66環境位址的std中位數；延遲來自1 Hz ±12 dB合成階躍。[S7]');},\nscannerMethod(s){\n const ax=64,ay=190,aw=600,ah=360;s.shapes.add({geometry:'rect',position:{left:ax,top:ay,width:aw,height:ah},fill:'none',line:{fill:C.line,width:2}});\n [[90,220],[355,208],[625,220],[90,520],[355,535],[625,520]].forEach(([x,y],i)=>{dot(s,x,y,8);t(s,`A0${i+1}`,x-20,y+15,80,35,22);});\n const r=dot(s,340,370,12,C.accent);t(s,'移動 RPi',370,358,240,46,31,C.accent,true);\n [dot(s,90,220,2),dot(s,625,220,2),dot(s,355,535,2)].forEach(n=>connect(s,n,r,{dash:true,color:C.line}));\n ['已知：六個Anchor座標與天線高度','觀測：各Anchor RSSI換算距離','求解：最小平方初值，再穩健迭代','條件：至少三個新鮮參考點，且幾何不退化'].forEach((v,i)=>t(s,v,735,195+i*98,475,91,28));\n foot(s,'配置示意非場地真值。需重測新布局；室內斜距以已知高度差轉平面距離。原型為八塊XIAO與一台RPi。[S6][S8]');\n},\nscannerResult(s){table(s,[['資料與情境','原模型 RMSE (m)','候選 RMSE (m)','有效樣本'],['四Anchor舊靜止基準','1.522','—','43'],['四Anchor保留點RPi','2.467','2.745','45'],['新六Anchor定點','','',''],['新六Anchor移動','','','']],{y:190,h:315,widths:[1.5,1,1,.8],size:25});t(s,'新實驗：固定資料與參數，只改四／六 Anchor 子集',64,536,1152,52,31,C.accent,true);t(s,'同時報全部有效解與共同時點誤差，避免只挑可定位時刻。',64,593,1152,40,26);foot(s,'小結：既有候選未改善RPi保留點誤差；六Anchor結果待驗。43筆是同一確認窗的去重樣本，不是43場實驗。[S8]');},\ntargetMethod(s){\n flow(s,['RPi 沿路移動\\n每筆位置＋時間','掃描 T01／T02\\n按 ID 分開累積','各自多點求解\\n位置與品質'],{y:191,h:105,size:28});\n const p1=dot(s,180,452,10),p2=dot(s,430,452,10),p3=dot(s,670,530,10);connect(s,p1,p2,{color:C.ink});connect(s,p2,p3,{color:C.ink});t(s,'RPi 掃描位置',64,506,400,42,26);\n const a=dot(s,340,370,12,C.accent),b=dot(s,560,563,12,C.accent);t(s,'T01',365,344,100,40,25,C.accent,true);t(s,'T02',585,575,100,40,25,C.accent,true);[p1,p2,p3].forEach(p=>{connect(s,a,p,{dash:true,color:C.line,from:'bottom',to:'top'});connect(s,b,p,{dash:true,color:C.line,from:'top',to:'bottom'});});\n t(s,'每個ID一組觀測窗',820,364,390,50,31,C.accent,true);t(s,'Target先保持靜止\\nRPi位置誤差會傳到Target\\n觀測窗與基線需足夠\\n不足時不輸出新位置',820,430,390,166,27);\n foot(s,'示意非量測結果。RPi估計抖動可能產生假移動基線，需以獨立參考路徑驗證。[S6][S8]');\n},\ntargetResult(s){table(s,[['四Anchor舊移動資料','T01','T02'],['原模型有效位置','156','156'],['候選有效位置','19','132'],['共同時點RMSE 原→候選 (m)','3.656 → 1.874','2.683 → 2.473'],['共同有效樣本','19','129']],{h:306,widths:[1.7,1,1],size:26});t(s,'決策：候選有效解大幅減少，沒有採用',64,540,1140,58,36,C.accent,true);foot(s,'小結：誤差與有效解需一起看。TEST-037相同176批配對重播；新六Anchor／移動RPi真值與正式成功率待驗。[S8]');},\ncloudMethod(s){flow(s,['RPi 定位結果\\n保留本地紀錄','TLS／IoT Core\\n裝置發布','Cognito／WSS\\n授權訂閱','指揮官 Web\\n唯讀展示'],{y:195,h:105});t(s,'指揮端至少要看見',64,350,1140,52,34,C.accent,true);table(s,[['目標線索','可信程度','後續行動'],['設備ID、估計位置\\n最後觀測／更新時間','來源、定位品質\\n未定位／失聯狀態','對照地形與其他線索\\n由指揮官決定搜尋區']],{y:420,h:169,size:25});foot(s,'現有網頁提供原型位置／狀態與回放；待尋名單、候選範圍與派遣互動屬情境擴充。山區回傳鏈路待驗。[S10]');},\ncloudResult(s){table(s,[['驗證項目','目前證據','實機數據'],['登入與唯讀','合成TLS→IoT→WSS通路已驗','—'],['RPi BLE上雲','尚待完整端到端串接',''],['產生至瀏覽器接收','待對齊產生／發布／接收時間',''],['斷線／恢復','待確認本地持續記錄與恢復新鮮度','']],{h:310,widths:[1,1.65,.65],size:25});t(s,'每秒發布 ≠ 已量測的一秒內延遲',64,546,1152,55,36,C.accent,true);foot(s,'小結：部署與合成通路已有證據，實際BLE資料、延遲與恢復待驗，不填造數據。[S10]');},\nnab(s){\n t(s,'N　需要更早取得位置線索',64,186,1130,54,36,C.accent,true);t(s,'失聯登山者等待救援；搜救隊與指揮官需要知道優先搜尋哪裡。',64,254,1140,65,30);\n t(s,'A　手環廣播，移動接收，多點估計',64,356,1130,54,36,C.accent,true);t(s,'BLE標籤與空中掃描器提供觀測，雲端Web共享位置與資料新鮮度。',64,424,1140,65,30);\n rule(s,64,518,1152);t(s,'B　登山者：增加被發現線索　　搜救隊：集中搜尋資源',64,548,1150,74,30,C.accent,true);foot(s,'效益是待驗證主張；本期用模擬與室內原型驗證技術可行性，避免承諾山區救援結果。[S11]');\n},\ncompetition(s){table(s,[['既有選項','最適合提供的能力','本方案的角色'],['徒步／直升機','接觸救援、後送與現場確認','提供較早的位置線索，配合既有搜救'],['影像／熱像無人機','快速取得可視範圍資訊','增加設備ID及無線訊號線索'],['衛星求救信標 PLB','透過衛星主動通報救援','BLE需掃描器飛近，不具衛星通報能力']],{h:316,widths:[1,1.25,1.6],size:25});t(s,'選用前提：事先配發手環，且無人機有機會飛入可收訊範圍',64,552,1150,80,32,C.accent,true);foot(s,'成本、覆蓋與續航優勢尚待驗證；不能以BLE方案取代PLB的遠距通報功能。[S1][S2][S4]');},\ndr(s){\n t(s,'D　展示一條可追溯的資料鏈',64,185,1130,53,36,C.accent,true);flow(s,['指定 ID 收訊\\n原始紀錄','移動後定位\\n對照獨立真值','Web 接收\\n核對同一筆資料'],{y:258,h:108});\n t(s,'已具備：廣播原型、四Anchor歷史實驗、雲端合成通路',64,400,1152,54,29);t(s,'待演示：六Anchor新定位、Gazebo完整重現、實機同步',64,455,1152,54,29,C.accent,true);\n rule(s,64,527,1152);t(s,'R　8塊XIAO＋1台RPi；模擬工程、量測場地與驗證人力',64,552,1152,78,30,C.ink,true);foot(s,'戶外另需飛行平台、接收器／天線、手環電池與回傳鏈路；原型不等同可直接部署的搜救裝備。[S8][S9][S10]');\n},\nvalue(s){\n t(s,'NT$ 120,000／年',64,183,1150,102,72,C.accent,true);t(s,'基準情境的淨資源價值，全部輸入均為規劃假設',64,291,1150,54,29);\n t(s,'毛人力等值 20萬',64,395,420,56,36,C.ink,true);t(s,'20案 × 10人 × 省2小時\\n× NT$500／人時',64,458,450,92,29);\n t(s,'−',547,407,70,70,60,C.accent,true);t(s,'年度成本 8萬',675,395,520,56,36,C.ink,true);t(s,'設備15萬 ÷ 3年＋營運3萬／年',675,458,535,92,29);\n t(s,'敏感度：每案省1／2／4小時，淨值為2／12／32萬元／年',64,577,1152,48,28,C.accent,true);\n foot(s,'估計方式與假設見附錄。工時釋出的資源等值，不是已實現現金節省、營收或公司估值；未使用生命價值估算。');\n},\nconclusion(s){\n t(s,'可用的位置線索，需要完整證據鏈',64,192,1152,65,42,C.accent,true);\n rows(s,[['本期已有','BLE收訊與失聯功能、室內定位原型、RSSI濾波比較、雲端合成通路'],['仍需驗證','六Anchor新布局、移動真值、Gazebo完整交付與實機上雲'],['後續導入','戶外收訊／續航與回傳測試，再與搜救人員驗證搜尋資訊是否有用']],300,101);\n foot(s,'成果定位：以模擬與室內實驗支撐構想；山區搜尋時間及安全效益仍待場域驗證。');\n},\nassumptions(s){table(s,[['估算項目','基準假設','計算／金額'],['毛效益','20案／年、10人／案、省2h、500元／人時','20×10×2×500＝200,000元／年'],['初期設備','無人機80,000、接收器＋RPi20,000\\n100個手環×500＝50,000','合計150,000元，按3年攤提'],['年度營運','維護電池10,000、飛行操作10,000\\n保險／資料5,000、訓練5,000','合計30,000元／年'],['年度淨值','200,000−150,000÷3−30,000','120,000元／年']],{y:185,h:353,widths:[.7,1.6,1.35],size:23});t(s,'年度淨值損平：約8案／年；每案省1小時則約16案',64,565,1152,56,29,C.accent,true);foot(s,'全部為規劃假設，非報價／實測。操作按每案1h×500元；損平＝固定成本70,000÷（每案毛效益−500），向上取整。');\n},\nreferences(s){\n const a=[['現況與無線','[S1] 高雄市政府消防局，玉山後四峰搜救，2025-12-01\\n[S2–3] Bluetooth SIG：Range、Core 5.4 Technical Overview\\n[S4] NOAA SARSAT：406MHz Emergency Distress Beacons'],['研究背景','[S5] Oh & Han（2021），Sensors 21(20), 6810\\nSmart Search System of Autonomous Flight UAVs for Disaster Rescue\\nDOI：10.3390/s21206810'],['本專題證據','[S6–10] methods、TEST-032／035／037／038／039、\\nTEST-054／055、TEST-056模擬審查、TEST-027雲端合成通路']];\n a.forEach(([k,v],i)=>{t(s,k,64,183+i*144,200,60,28,C.accent,true);t(s,v,284,183+i*144,930,126,25);});foot(s,'完整URL與資料限制列於各頁講者備註。網路來源查核2026-12-08；插圖為AI概念示意，非新聞照片。');\n}\n};\nexport async function revise({presentation,input}){\n if(input.clean){presentation.slides.keep([0]);}\n for(let n=input.start;n<input.end;n++){const d=meta[n],s=presentation.slides.add({width:1280,height:720});s.background.fill=C.paper;t(s,section(d.page),64,30,1130,34,20,C.accent,true);t(s,d.title,64,82,1152,83,41,C.ink,true);bodies[d.kind](s);t(s,String(d.page).padStart(2,'0'),1180,657,45,28,20,C.accent);s.speakerNotes.text=d.refs.map(r=>`[${r}] ${sources[r]}`).join('\\n\\n')+'\\n\\n本頁空白數據為尚未驗證，不是0。原有數據以所標條件為限，不外推山區性能。';}\n return {slides:presentation.slides.items.length,range:[input.start,input.end]};\n}\n"
+}

@@ -6,7 +6,7 @@ import sys
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--python-version',default='313',help='Target CPython tag, e.g. 313 for Python 3.13')
-parser.add_argument('--output',type=Path,default=Path('deliverables/rpi-wheels'))
+parser.add_argument('--output',type=Path,default=Path('deliverables/04_程式與部署/rpi-wheels'))
 args=parser.parse_args()
 if not args.python_version.isdigit():parser.error('Use a numeric CPython version tag')
 args.output.mkdir(parents=True,exist_ok=True)

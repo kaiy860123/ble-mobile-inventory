@@ -34,7 +34,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: rpi-deployment
-          path: deliverables/ble-mobile-inventory.tar.gz
+          path: deliverables/04_程式與部署/ble-mobile-inventory.tar.gz
+          if-no-files-found: error
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: verify-build

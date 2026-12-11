@@ -1,5 +1,7 @@
 # 操作說明
 
+2026-12-10最新：正式RPi已部署v0.3 marker貼紙Demo（預設10秒，另可5秒／自動穩定），使用XIAO USB S01；舊完整頁在/legacy/分頁，原serial及ble整體模式也保留。其他BLE匿名開關與S01新韌體已驗，見[HW-010](handoffs/HW-010-marker-demo.md)。切換執行`sudo bash scripts/switch-rpi-input.sh ble`或`serial`，細節及驗證範圍見[HW-009](handoffs/HW-009-xiao-production.md)。原profile保留；S01校正、天線位置與Anchor／Target定位仍待實測。下方原BLE流程保留作安裝與歷史參考，不代表目前預設來源。
+
 ## Windows 本地展示
 
 需要 Python 3.11+、Node.js 20+。首次執行：
@@ -34,7 +36,7 @@
 
 ```powershell
 python scripts/download-rpi-wheels.py --python-version 313
-python scripts/package-project.py --wheelhouse deliverables/rpi-wheels
+python scripts/package-project.py --wheelhouse deliverables/04_程式與部署/rpi-wheels
 python scripts/deploy-rpi.py <RPi-IP> --user <帳號> --password-auth --install-service
 ```
 
@@ -66,6 +68,7 @@ python scripts/deploy-rpi.py <RPi-IP> --user <帳號> --password-auth --install-
 - 無效解保留最後有效位置與時間，顯示原因。
 - 底圖需要網路；未地理對準時可用 Local，底圖失敗可切回 Local。
 - 回放檔案目前限制 50 MB、20,000 影格；大型實驗請分任務記錄。完整原始 JSONL 仍保留在 RPi。
+- 2026-11-28 實機紀錄已整理為可匯入 JSON，位於 `deliverables/03_實驗資料/實機實驗回放_20261128/`。先匯入 `01_移動巡查_當時記錄.json`，拉回時間軸起點再播放；完整檔案選擇與當時快照／歷史重算區別見 [實機回放說明](handoffs/HW-replay-howto.md)。不要用「載入示範」代替實機紀錄。
 - 問題寫入 `docs/issues.md`，驗證寫入 `docs/test-log.md`，不得把合成測試當成實機精度報告。
 
 AWS 操作另見 [aws-deployment.md](aws-deployment.md)，Gazebo 串接見 [contracts.md](contracts.md)。
@@ -78,3 +81,22 @@ AWS 操作另見 [aws-deployment.md](aws-deployment.md)，Gazebo 串接見 [cont
 GitHub Pages／AWS 觀看模式不提供遠端編輯。此功能須部署新版才會在 RPi 出現；本次部署狀態見 TEST-012。XIAO 封包沒有 Anchor 座標，移動 Anchor 後更新此介面即可，無須重刷韌體。
 
 2026-11-28：TEST-031 已將新版部署至 RPi，座標欄位與不寫入預覽已實際開啟驗證；場地仍為示例值。開始實測前先量測四 Anchor 與天線高度，再保存新巡查。六設備接收已於 TEST-030 通過，詳見 docs/testing/physical-checklist.md。
+
+## 靜止 RSSI 比較基準（2026-12-03）
+
+後續測移動前先讀[靜止基準索引](testing/rssi-baseline-index.md)。三段180秒原始資料、固定六種pipeline、結果／參數與來源快照已封存在本地deliverables/03_實驗資料/靜止RSSI比較基準_20261203/及同名ZIP（TEST-055）。使用包內future-motion範本記錄條件、起停與獨立真值；移動資料含真實RSSI變化，不以整段std最低當最好。完整位址／主機證據留本地忽略區。
+# 2026-12-10實驗配置與回退
+
+TEST-068–070：四點RSSI校正候選通過兩個新位置的離線改善比較後，以最小補丁整合到RPi並完成原位180秒確認。定位可用名單為A01／A02／A03／A04／A06；A05僅設 `positioning_enabled=false`，仍收訊、記錄及顯示座標，沒有刪除或改成Target。兩Target盤點保留。濾波仍median3＋EMA(.65)，不是前輪median9候選。
+
+此為可回退實驗配置，仍有數公尺誤差及無效解，不能標成最終精度驗收。原程式／設定備份及SHA、補丁／部署收據、原凍結環境在本地忽略的 `artifacts/hardware/selector-integration-20261210/`。只部署RPi原版上的三個最小Python檔與設定，未把本機其他未完成品質提案整包部署。補丁ID及精確來源以 `patch-manifest.json` 為準，不假稱GitHub主分支已同步。
+
+需要回退時由Codex執行本地 `artifacts/rollback-selector-trial-20261210.py`，先核對目前來源／備份SHA才還原；若實機之後有新設定變更會拒絕覆寫，須先審查合併。密碼以getpass輸入、不保存。回退不刪除原始觀測／歷史run；本輪沒有演練故障回退，不將程式碼存在當成演練通過。
+
+導入前凍結結果可執行 `artifacts/reproduce-frozen-holdouts-20261210.py` 在保存的舊程式環境重建；不須回退正在服務的程式，不覆寫原評分。完整資料／圖與限制見本地 `deliverables/03_實驗資料/RSSI校正導入與驗證_20261210/`。
+
+## GitHub同步發布規則（2026-12-11）
+
+使用者要求修改同步發布至GitHub。完成修改後先跑受影響檢查及建置、檢查秘密與發布清單，再提交／推送main；ci-pages.yml會驗證並部署Pages，需核對Actions結果與線上資產。未完成、失敗或未部署狀態如實保留；不得因同步而啟用實驗性功能、改RPi／AWS或上傳憑證及原始實驗／課程附件。公開程式、設定範例、測試及文件依gitignore同步；本地deliverables／artifacts維持原存放規則，另以明確挑選的合成圖片提供公開UI預覽。
+
+公開網址：https://kaiy860123.github.io/ble-mobile-inventory/；教室實驗唯讀預覽為marker-preview.html。現場採樣／私密設定仍在RPi，Pages不提供USB採樣控制。R43與UI的GitHub發布不代表RPi已部署；RPi連線限制另見ISSUE-053。

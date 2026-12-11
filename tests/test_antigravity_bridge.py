@@ -38,17 +38,18 @@ def test_wrong_repository_is_rejected(monkeypatch):
         bridge.check_repo(Path('.'))
 
 
-def test_ag005_delivery_is_discoverable_and_dispatch_checks_dependencies(tmp_path, monkeypatch):
+@pytest.mark.parametrize('task_id', ['AG-005', 'AG-006'])
+def test_new_delivery_is_discoverable_and_dispatch_checks_dependencies(tmp_path, monkeypatch, task_id):
     def fake(repo, *args):
         if args[0] == 'for-each-ref':
-            return 'antigravity/AG-005-anchor-comparison\tnew-delivery'
+            return f'antigravity/{task_id}-anchor-comparison\tnew-delivery'
         return '狀態：ready_for_review'
     monkeypatch.setattr(bridge, 'git', fake)
-    assert bridge.deliveries(tmp_path) == [{'task_id': 'AG-005', 'branch': 'antigravity/AG-005-anchor-comparison', 'sha': 'new-delivery'}]
+    assert bridge.deliveries(tmp_path) == [{'task_id': task_id, 'branch': f'antigravity/{task_id}-anchor-comparison', 'sha': 'new-delivery'}]
     monkeypatch.setattr(bridge, 'check_repo', lambda *args: None)
     monkeypatch.setattr(bridge, 'state', lambda: {'jobs': {}, 'accepted': {}})
     with pytest.raises(ValueError, match='reviews'):
-        bridge.dispatch({'checkout': str(tmp_path)}, 'AG-005')
+        bridge.dispatch({'checkout': str(tmp_path)}, task_id)
 
 
 def test_session_permissions_are_scoped_and_do_not_enable_global_bypass():

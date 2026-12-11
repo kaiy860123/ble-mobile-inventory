@@ -6,12 +6,12 @@ const text=(id,value)=>{$(id).textContent=String(value);};
 let frame=null,mode='replay',bootstrap=null,cloudConfig=null,cloudSession=null,localSocket=null,reconnectTimer=null,lastReceived=0;
 let replay=null,replayIndex=0,playTimer=null,selectedId='T01',mapMode='grid',leaflet=null,mapLayer=null,trail=[],localGeneration=0,selectionSignature='',lastRun=null,cloudPending=false;
 let localView={zoom:1,x:0,y:0},dragStart=null,localCanvasHeight=450;
-const roleLabels={anchor:'固定 Anchor',target:'待定位 Target',scanner:'移動掃描器'};
+const roleLabels={anchor:'固定 Anchor',target:'待定位訊號目標',scanner:'移動掃描器'};
 function notice(message,warning=false){text('notice',message);$('notice').classList.toggle('warning',warning);}
 function connection(message,connected=false){text('connection',message);$('connection').classList.toggle('connected',connected);}
 function formatTime(timestamp){return finite(timestamp)?new Date(timestamp*1000).toLocaleTimeString('zh-TW',{hour12:false}):'—';}
 function el(tag,content,className){const node=document.createElement(tag);if(content!==undefined)node.textContent=String(content);if(className)node.className=className;return node;}
-function sourceLabel(){return `${mode==='replay'?'回放 · ':''}${frame?.source==='physical'?'實體 BLE':'模擬觀測'}${frame?.input_mode==='demo'?' · 合成示範':''}`;}
+function sourceLabel(){return `${mode==='replay'?'回放 · ':''}${frame?.provenance?.origin==='gazebo'?'Gazebo 模擬':frame?.provenance?.origin==='synthetic'?'合成接線範例':frame?.source==='physical'?'實體 BLE':'模擬觀測'}${frame?.input_mode==='demo'?' · 合成示範':''}${frame?.provenance?.position_kind==='ideal_reference'?' · 理想位置參考':''}`;}
 function render(){
   if(!frame)return;
   const devices=allDevices(frame),targets=frame.devices.filter(d=>d.role==='target');
@@ -20,10 +20,11 @@ function render(){
   if(point&&frame.scanner.quality==='valid'&&(!trail.length||trail.at(-1).timestamp!==frame.scanner.position_at))trail.push({timestamp:frame.scanner.position_at,...point});
   trail=trail.slice(-600);
   text('count-total',frame.counts.inventoried);text('count-visible',frame.counts.visible);text('count-located',targets.filter(d=>d.position&&d.quality==='valid').length);
-  text('count-total-note',`本次預期 ${frame.counts.expected} 個 Target · 依 ID 去重`);
-  text('quality-note',frame.scanner.quality==='valid'?`掃描器測距殘差 ${number(point?.residual_m)} m`:'等待有效的 Anchor 定位');
-  text('source-badge',sourceLabel());text('task-status',frame.active?'巡查進行中':'巡查已結束');
-  text('run-label',`任務 ${frame.run_id} · ${formatTime(frame.timestamp)}`);
+  text('count-total-note',`本次預期 ${frame.counts.expected} 個訊號目標 · 依 ID 去重`);
+  $('count-visible').closest('.metric').querySelector('p').textContent=`超過 ${number(frame.provenance?.ttl_s??frame.site.stale_after_s??10,0)} 秒未收到時保留最後紀錄`;
+  text('quality-note',frame.input_mode==='gazebo-results'?`掃描器位置來源：${frame.provenance?.position_kind??'未提供'} · ${qualityLabels[frame.scanner.quality]??'未知'}`:frame.scanner.quality==='valid'?`掃描器測距殘差 ${number(point?.residual_m)} m`:'等待有效的 Anchor 定位');
+  text('source-badge',sourceLabel());text('task-status',frame.active?'搜尋任務進行中':'搜尋任務已結束');
+  text('run-label',`任務 ${frame.run_id} · ${formatTime(frame.timestamp)}${finite(frame.simulation_time_s)?` · 模擬 ${number(frame.simulation_time_s)} s`:''}`);
   text('frame-label',`${frame.site.frame_id} · 單位公尺`);
   const geo=frame.site.georeference;
   text('coordinate-status',geo?`已地理對準${geo.source==='example'?' · 範例原點':''} · 旋轉 ${geo.rotation_deg??0}°`:'尚未地理對準');
@@ -86,7 +87,7 @@ function renderDetail(devices){
   const list=el('dl',undefined,'detail-list');const p=d.position,g=p?.wgs84;const entries=[['接收狀態',d.visible?'接收中':d.last_seen?'暫未收到':'等待觀測'],['定位品質',qualityLabels[d.quality]??'未知'],['RSSI',finite(d.rssi_dbm)?`${number(d.rssi_dbm,0)} dBm`:'—'],['Local X / Y',p?`${number(p.x_m)} / ${number(p.y_m)} m`:'—'],['WGS84 緯度',g?number(g.latitude_deg,7):'尚未地理對準'],['WGS84 經度',g?number(g.longitude_deg,7):'尚未地理對準'],['測距殘差',finite(p?.residual_m)?`${number(p.residual_m)} m`:'—'],['定位時間',formatTime(d.position_at)]];
   for(const [key,value]of entries){const row=el('div');row.append(el('dt',key),el('dd',value,key.includes('Local')?'coord-value':''));list.append(row);}box.append(list,el('p',d.reason||'有效估計；測距殘差不代表真實位置誤差。','detail-reason'));
 }
-function onFrame(value){frame=value;lastReceived=Date.now();render();if(mode==='local'){connection('本地資料連線中',true);notice(frame.input_error||`${frame.input_mode==='demo'?'合成示範觀測（非 Gazebo／實機測試）':'本地即時觀測'} · 本地紀錄持續保存${frame.site.configuration_status!=='measured'?' · 場地座標與校正尚待實測':''}${frame.cloud?.enabled?frame.cloud.connected?' · AWS 已連線':' · AWS 未連線，本地繼續':''}`,Boolean(frame.input_error));}else if(mode==='cloud'){connection('AWS 資料連線中',true);notice('已登入 · 即時資料唯讀 · 巡查由現場 RPi 操作');}}
+function onFrame(value){frame=value;lastReceived=Date.now();render();if(mode==='local'){connection('本地資料連線中',true);notice(frame.input_error||`${frame.input_mode==='demo'?'合成示範觀測（非 Gazebo／實機測試）':'本地即時觀測'} · 本地紀錄持續保存${frame.site.configuration_status!=='measured'?' · 場地座標與校正尚待實測':''}${frame.cloud?.enabled?frame.cloud.connected?' · AWS 已連線':' · AWS 未連線，本地繼續':''}`,Boolean(frame.input_error));}else if(mode==='cloud'){connection('AWS 資料連線中',true);notice('已登入 · 即時資料唯讀 · 搜尋任務由現場 RPi 操作');}}
 function pauseReplay(){clearTimeout(playTimer);playTimer=null;text('play-button','播放');}
 function showReplay(index){if(!replay)return;replayIndex=Math.min(Math.max(0,index),replay.frames.length-1);frame=replay.frames[replayIndex];trail=[];lastRun=frame.run_id;for(const f of replay.frames.slice(Math.max(0,replayIndex-600),replayIndex+1))if(f.scanner?.quality==='valid'&&f.scanner.position)trail.push({timestamp:f.scanner.position_at,...f.scanner.position});$('replay-slider').value=String(replayIndex);text('replay-time',secondsLabel(frame.timestamp-replay.frames[0].timestamp));render();}
 function playNext(){if(!replay)return;if(replayIndex>=replay.frames.length-1){pauseReplay();return;}const delay=Math.max(20,(replay.frames[replayIndex+1].timestamp-replay.frames[replayIndex].timestamp)*1000/Number($('playback-speed').value));playTimer=setTimeout(()=>{showReplay(replayIndex+1);playNext();},delay);}
@@ -94,7 +95,7 @@ function disconnectLocal(){++localGeneration;clearTimeout(reconnectTimer);localS
 function loadReplay(value,label='匯入實驗紀錄'){
   replay=validateReplay(value);pauseReplay();disconnectLocal();cloudSession?.logout();mode='replay';$('replay-slider').max=String(replay.frames.length-1);text('replay-description',`${label} · ${replay.frames.length} 個影格`);text('replay-duration',secondsLabel(replay.frames.at(-1).timestamp-replay.frames[0].timestamp));showReplay(Math.min(15,replay.frames.length-1));connection('紀錄回放');notice(`${label} · ${replay.frames[0].source==='physical'?'實體紀錄':'模擬紀錄'}，此畫面不是即時資料。`);text('cloud-button','登入即時資料');
 }
-async function loadDemo(){const response=await fetch('./demo.json');if(!response.ok)throw new Error('尚無示範資料，請先執行範例產生腳本。');loadReplay(await response.json(),'合成示範回放（非 Gazebo／實機）');}
+async function loadDemo(){const previous=replay;const response=await fetch('./demo.json');if(!response.ok)throw new Error('尚無示範資料，請先執行範例產生腳本。');const value=await response.json();if(replay!==previous||mode!=='replay')return;loadReplay(value,'合成示範回放（非 Gazebo／實機）');}
 async function connectLocal(){
   const response=await fetch('./api/bootstrap',{cache:'no-store'});if(!response.ok)throw new Error('此網址沒有 RPi 本地服務，請開啟 RPi 網址或使用 AWS 即時模式。');bootstrap=await response.json();if(!bootstrap.local)throw new Error('無效的本地服務。');
   pauseReplay();cloudSession?.logout();disconnectLocal();mode='local';const generation=localGeneration;

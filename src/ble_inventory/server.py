@@ -11,21 +11,29 @@ from .cloud import CloudPublisher
 from .contracts import validate_batch
 from .engine import InventoryEngine
 from .inputs import SyntheticSource, BleSource
+from .serial_input import SerialSource
 from .storage import RunStore
 from .config import normalize_config
 from .site_settings import read_document, editable_view, prepare_edit, persist_edit, RevisionConflict
 
 
-def create_app(config, root, mode="demo", ingest_token=None, config_path=None):
+def create_app(config, root, mode="demo", ingest_token=None, config_path=None, serial_port=None, source_override=None):
+    if mode == "marker":
+        from .marker_server import create_marker_app
+        return create_marker_app(config, root, serial_port, include_legacy=True, legacy_config_path=config_path)
     root = Path(root).resolve()
     settings_path = Path(config_path).resolve() if config_path else None
     if settings_path and (not settings_path.is_file() or not settings_path.is_relative_to(root / "config")):
         raise ValueError("Editable configuration must be an existing file under root/config")
     settings_lock = asyncio.Lock()
     engine = InventoryEngine(config)
-    engine.start("physical" if mode == "ble" else "simulation")
+    engine.start("physical" if mode in ("ble", "serial") else "simulation")
     cloud = CloudPublisher(config.get("cloud", {}))
     source = SyntheticSource(config) if mode == "demo" else BleSource(config) if mode == "ble" else None
+    if mode == "serial":
+        if not serial_port:
+            raise ValueError("serial mode requires serial_port")
+        source = source_override or SerialSource(config, serial_port, root / "data/raw/usb" / (engine.run_id+".jsonl"))
     control_token = secrets.token_urlsafe(32)
     ingest_token = ingest_token or secrets.token_urlsafe(32)
     app = web.Application(client_max_size=1024*1024)
@@ -77,7 +85,7 @@ def create_app(config, root, mode="demo", ingest_token=None, config_path=None):
                 if preview:
                     return web.json_response({"settings": editable_view(candidate), "warnings": warnings})
                 new_engine = InventoryEngine(candidate)
-                new_engine.start("physical" if mode == "ble" else "simulation")
+                new_engine.start("physical" if mode in ("ble", "serial") else "simulation")
                 prepared = RunStore(root, new_engine, mode)
                 # Perform fallible recording before committing the configuration.
                 old_state = current()
@@ -90,6 +98,8 @@ def create_app(config, root, mode="demo", ingest_token=None, config_path=None):
                     source.config = candidate
                 if isinstance(source, BleSource):
                     source.pending.clear()
+                if isinstance(source, SerialSource):
+                    source.clear()
                 with contextlib.suppress(OSError):
                     old_store.close()
                 return web.json_response({"saved": True, "revision": revision, "state": current(), "warnings": warnings})
@@ -117,7 +127,9 @@ def create_app(config, root, mode="demo", ingest_token=None, config_path=None):
             if action == "start":
                 if runtime["store"]:
                     runtime["store"].close()
-                engine.start("physical" if mode == "ble" else "simulation")
+                engine.start("physical" if mode in ("ble", "serial") else "simulation")
+                if isinstance(source, SerialSource):
+                    source.clear()
                 runtime["store"] = RunStore(root, engine, mode)
             elif action == "stop":
                 engine.active = False
@@ -171,17 +183,19 @@ def create_app(config, root, mode="demo", ingest_token=None, config_path=None):
         return ws
 
     async def ticker():
-        if isinstance(source, BleSource):
+        if isinstance(source, (BleSource, SerialSource)):
             try:
                 await source.start()
             except Exception as error:
-                runtime["input_error"] = f"BLE 啟動失敗：{type(error).__name__}；請檢查藍牙與權限"
+                runtime["input_error"] = f"{mode} 啟動失敗：{type(error).__name__}；請檢查接收器、套件與權限"
         while True:
             started = time.monotonic()
-            if source and engine.active and not runtime["input_error"]:
+            if isinstance(source, SerialSource):
+                runtime["input_error"] = source.error
+            if source and engine.active and (isinstance(source, SerialSource) or not runtime["input_error"]):
                 batch = source.sample()[0] if mode == "demo" else source.sample()
                 try:
-                    if engine.ingest(batch):
+                    if batch is not None and engine.ingest(batch):
                         runtime["store"].observation(batch)
                 except ValueError as error:
                     runtime["input_error"] = str(error)
@@ -208,7 +222,7 @@ def create_app(config, root, mode="demo", ingest_token=None, config_path=None):
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await task
-        if isinstance(source, BleSource):
+        if isinstance(source, (BleSource, SerialSource)):
             await source.stop()
         for ws in list(runtime["websockets"]):
             await ws.close()
@@ -227,6 +241,13 @@ def create_app(config, root, mode="demo", ingest_token=None, config_path=None):
     app.router.add_get("/api/ws", websocket)
     dist = root / "web" / "dist"
     if dist.is_dir():
-        app.router.add_get("/", lambda request: web.FileResponse(dist / "index.html"))
+        async def dashboard(request):
+            if source_override is not None:
+                text=(dist/'index.html').read_text(encoding='utf-8')
+                nav='<nav aria-label="專題分頁" style="padding:12px;background:#fff;color:#123;border-bottom:1px solid #ccd;display:flex;gap:24px"><a href="/">教室定位實驗</a><a href="/legacy/" aria-current="page">定位指揮台／任務回放</a></nav>'
+                text=text.replace('<body>','<body>'+nav,1)
+                return web.Response(text=text,content_type='text/html')
+            return web.FileResponse(dist/'index.html')
+        app.router.add_get("/", dashboard)
         app.router.add_static("/", dist, show_index=False)
     return app

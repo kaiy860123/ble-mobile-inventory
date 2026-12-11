@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0",
+  "site_id": "xiao-usb-example",
+  "label": "XIAO USB 掃描未校正範例",
+  "configuration_status": "example",
+  "frame_id": "room-local",
+  "bounds_m": [
+    0,
+    0,
+    3.25,
+    4.75
+  ],
+  "scanner_id": "S01",
+  "scanner_height_m": 1.0,
+  "path_loss_exponent": 2.0,
+  "rssi_at_1m_dbm": -59.0,
+  "filter_alpha": 0.65,
+  "median_window": 3,
+  "anchor_ttl_s": 3.0,
+  "stale_after_s": 10.0,
+  "publish_interval_s": 1.0,
+  "target_window_s": 120.0,
+  "target_min_samples": 6,
+  "target_min_baseline_m": 1.5,
+  "max_residual_m": 2.5,
+  "georeference": null,
+  "devices": [
+    {
+      "id": "A01",
+      "role": "anchor",
+      "position": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "A02",
+      "role": "anchor",
+      "position": [
+        2.8,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "A03",
+      "role": "anchor",
+      "position": [
+        2.25,
+        4.45,
+        1.5
+      ]
+    },
+    {
+      "id": "A04",
+      "role": "anchor",
+      "position": [
+        0,
+        4.75,
+        1.5
+      ]
+    },
+    {
+      "id": "A05",
+      "role": "anchor",
+      "position": [
+        0,
+        2.65,
+        0.8
+      ]
+    },
+    {
+      "id": "A06",
+      "role": "anchor",
+      "position": [
+        3.25,
+        2.45,
+        0.8
+      ]
+    },
+    {
+      "id": "T01",
+      "role": "target",
+      "height_m": 0.85
+    }
+  ],
+  "cloud": {
+    "enabled": false
+  }
+}

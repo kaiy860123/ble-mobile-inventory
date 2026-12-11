@@ -41,6 +41,8 @@
 
 ## 狀態與交接
 
+成果存放依 [Deliverables規則](../deliverable-storage.md)，先按用途選五大類別，完整包與同名ZIP相鄰存放，再更新deliverables入口。原始證據包不改內容；程式產生ZIP使用完整資料夾名加`.zip`，避免版本／座標小數點截斷檔名。新交付先執行`scripts/check-deliverables.py`；被程式占用的檔案保留並在搬移對照註記，不強制關閉使用者程式。
+
 使用 `todo → in_progress → ready_for_review → verified`；`blocked` 必須填原因。程式完成但未部署時明確寫 `implementation=done, deployment=pending`，不合併成虛構的完成百分比。
 
 交接以 [handoff-template.md](handoff-template.md) 為格式，至少含基準／交付 SHA、修改檔案、驗收、測試、證據、限制及下一步。測試未執行須寫明；收到交接不等於已核准合併。

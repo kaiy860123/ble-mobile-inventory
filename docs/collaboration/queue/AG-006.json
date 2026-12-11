@@ -1,0 +1,12 @@
+{
+  "id": "AG-006",
+  "revision": 1,
+  "branch": "antigravity/AG-006-quality-validation",
+  "depends_on": ["AG-005"],
+  "allowed_paths": ["tests/test_quality_independent.py", "docs/testing/prospective-quality-protocol.md", "docs/handoffs/AG-006-result.md"],
+  "allowed_prefixes": [],
+  "handoff": "docs/handoffs/AG-006-result.md",
+  "execution_phase": "edit_only",
+  "verification_owner": "Codex",
+  "instruction": "使用者要求依既有實測逐項模擬改善、導入再測、未來新原始資料獨立驗證。你的任務是獨立測試與未來實測預先規劃，Codex同時開發核心及離線逐項比較工具，不能修改src或其工作檔案。先讀docs/design/localization-quality-roadmap.md、src/ble_inventory/engine.py、positioning.py、tests/test_engine.py、config/site.example.json及AG-005實驗文件。重要：所有舊實測已用來診斷，標development_replay，不能再稱未看過保留集；六Anchor新布局無原始資料，合成故障注入必須明標synthetic，不能反算舊RSSI充當新實測。以下是Codex承諾的新模組API，worker基準沒有quality.py是預期，直接依契約寫可匯入ble_inventory.quality的pytest，由Codex接續執行，不自行改API或用skip隱藏缺項：(1)range_sigma(distance_m,rssi_sigma_db,exponent,height_difference_m=0.0,floor_m=0.75)->float，固定高度一階誤差傳遞，正底限，數值有限且sigma非負、n/d/floor正，d>|height_diff|，不合理ValueError。(2)solve_quality(points,distances,sigmas,age_weights=None,consensus=False,min_baseline_m=0.0)->dict，x_m/y_m/residual_m/samples/geometry_condition沿用舊解語意，另有covariance_m2(2x2局部模型代理非已校準信賴區間)、selected_indices/excluded_indices、all_residual_m、link_weights；至少3非退化位置，正有限sigmas/age_weights(0,1]，非法ValueError。加權解不得用真值；consensus至少5可用Anchor才考慮排除至多1個，至少4支持點、顯著標準化異常才排除，不挑3點低殘差冒充可信。(3)PositionTracker(max_gap_s=5.0,acceleration_std=1.0,innovation_gate=16.0)，update(xy,timestamp,variance_m2=1.0)->dict含accepted(bool)、x_m/y_m、raw_x_m/raw_y_m、reinitialized(bool)、reason；第一次接受，大跳可拒絕，timestamp嚴格遞增，gap超max_gap_s重置可重捕獲；非法輸入ValueError。只對新量測呼叫update，不因預測產生新有效position_at。(4)geometry_score(anchors,point)->float，2D等方差range幾何分數，退化返回inf，非法有限數值檢查ValueError。測試建議獨立三角幾何與手算sigma(例如d=10,n=2,sigmaRSSI=2)、低可信離群對weighted比uniform的已知位置誤差、六Anchor單明顯離群排除及四Anchor不排除、共線與不足、tracker平滑/拒絕/失聯重捕獲/倒序、幾何包圍比同側近共線、合成來源與真值隔離。可用numpy與math產生獨立距離，不能只鏡射實作或硬寫必改善所有場景。(5)engine的config可選localization_quality字典，預設enabled=False，flags weighting/age_weighting/consensus/tracking/target_quality皆bool，enabled=False或無欄位須保持舊數值/計數/狀態。請補一個使用既有fixture的預設與顯式停用等價測試；engine啟用個別flags後來源/計數/真值拒絕/失聯不可破壞，但不假定每項都降低真實誤差。未來實測protocol白話列每項baseline-only/single-on/all-on/leave-one-off與固定原始資料重播、raw/config/code hashes、來源/布局版本、事先評估grid及freshness、靜止抖動/移動誤差/有效率/轉彎延遲/恢復/盤點召回、沒有RPi動態真值就不報它的誤差。參數選定與最終獨立新資料分離，失敗保留且預設不自動啟用退化候選；舊座標不套新布局、待新測試不用現在要求接線。交接明寫測試未執行，最後狀態：ready_for_review。禁止命令/MCP/瀏覽器/RPi/AWS/帳號/付費API/原始資料或非白名單寫入。"
+}

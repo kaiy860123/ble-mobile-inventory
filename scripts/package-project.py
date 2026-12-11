@@ -5,7 +5,7 @@ import tarfile
 
 ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
-parser.add_argument("--output",type=Path,default=ROOT/"deliverables/ble-mobile-inventory.tar.gz")
+parser.add_argument("--output",type=Path,default=ROOT/"deliverables/04_程式與部署/ble-mobile-inventory.tar.gz")
 parser.add_argument("--include-device-credentials",action="store_true",help="Only for secure transfer to your own RPi, NEVER for a public release")
 parser.add_argument("--wheelhouse",type=Path,help="Optional compatible Linux wheels, archived as wheelhouse/ for offline RPi installation")
 args=parser.parse_args()

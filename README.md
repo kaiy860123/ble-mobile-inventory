@@ -1,8 +1,12 @@
-# BLE 移動盤點與定位專題
+# 無人機輔助山難搜救定位與指揮系統
 
-以 XIAO ESP32C3 廣播設備與 Raspberry Pi 4B，實作移動盤點、兩階段 RSSI 定位及網頁呈現；Gazebo 模擬由另一位組員負責。
+以BLE訊號搜尋、無人機模擬與教室定位實驗，驗證訊號目標的位置估計、候選範圍及任務回放。硬體採XIAO ESP32C3與Raspberry Pi 4B；Gazebo模擬由組員負責。
 
-**目前階段：核心與網頁已實作、Pages 已發布，RPi 已部署並啟動實體 BLE 掃描與開機服務；XIAO 刷機、場地定位實測與 AWS 雲端部署尚待完成。**
+**研究原型：RPi最後成功部署為marker v0.3；其他BLE12點定位v0.4與搜救UI已通過本地測試，RPi離線尚未更新。實際12點精度、區域涵蓋率及RPi實體上雲仍待驗證。** 最新狀態依[測試紀錄](docs/test-log.md)與[進度](docs/progress/state.json)，不把合成畫面當搜救性能證據。
+
+- [定位指揮台／任務回放](https://kaiy860123.github.io/ble-mobile-inventory/)
+- [教室12點定位唯讀預覽](https://kaiy860123.github.io/ble-mobile-inventory/marker-preview.html)
+- [其他BLE定位操作與假設](docs/handoffs/HW-011-other-ble-localization.md)
 
 ## 快速開始
 
