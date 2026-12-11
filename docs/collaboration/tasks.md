@@ -238,4 +238,4 @@ Codex依R47整合，基準dba9614；TEST-092：399Python／20JS／build及聯網
 
 ### SIM-MOVING-CONTRACT：組員移動目標範圍交接（2026-12-11）
 
-Codex完成說明／公式、reference primitives、raw與Web擴充、轉換／驗證、原生橢圓與合成fixture；TEST-093本地416Python／23JS／browser通過，GitHub發布待核對。詳HW-016及Gazebo-移動目標定位範圍修改說明。組員負責實際動態定位器、原始封包／真值及新回放，未自動派工或重啟Antigravity。
+Codex完成說明／公式、reference primitives、raw與Web擴充、轉換／驗證、原生橢圓與合成fixture；TEST-093本地416Python／23JS／browser通過，GitHub run34／正式網站與v0.2隔離交接已通過。詳HW-016及Gazebo-移動目標定位範圍修改說明。組員負責實際動態定位器、原始封包／真值及新回放，未自動派工或重啟Antigravity。

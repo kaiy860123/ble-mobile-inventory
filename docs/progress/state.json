@@ -326,10 +326,10 @@
       "id": "SIM-MOVING-CONTRACT",
       "title": "移動目標原生範圍：公式與接收交接",
       "owner": "Codex",
-      "status": "in_progress",
-      "scope": "修改說明／轉換／native Web已本地通過，待分享包與GitHub發布核對",
-      "evidence": "TEST-093：416Python／23JS／真實browser與數值基準；來源synthetic",
-      "next": "隔離測試交接包、發布並核對；實際動態模型交組員驗證"
+      "status": "verified",
+      "scope": "組員修改說明／公式／欄位／範例與原生Web接收正式交付；組員實際模型另驗",
+      "evidence": "TEST-093：416Python／23JS、run34成功，正式原生區域匯入及v0.2 CRC／hash／隔離轉換通過",
+      "next": "組員按文件實作／重跑並提交原始觀測、獨立真值與涵蓋率報告；不補造舊340影格範圍"
     },
     {
       "id": "SIM-MOVING-ESTIMATOR",

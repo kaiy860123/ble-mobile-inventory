@@ -781,3 +781,8 @@ TEST-092正式發布完成：來源857ac9f（含a019f3c），Actions run30（487
 - 本地交付包含完整修改說明、公式／欄位表、可執行參考／fixture及轉換器；分享包將CRC／SHA及隔離轉換驗證。原始組員ZIP與340影格不修改，RPi／AWS不部署。GitHub發布接續記錄。
 
 分享包v0.1已完成：15個payload檔CRC／SHA讀回一致，解壓到獨立目錄，以Python -S停用site-packages仍可執行包內轉換器，4影格與附帶canonical fixture完全一致。首次隔離子程序stdout因Windows cp950／UTF-8不同而診斷解碼失敗（轉換本身成功），改-X utf8並以bytes擷取重新驗證；舊測試證據保留。最終來源受影響Python32案、Node23案重驗通過，deliverables連結／606個既有遷移hash核對通過。
+
+
+TEST-093正式發布：來源54f4587＋b7a8797／d82af4f，Actions run34（48795167859）verify-build與publish成功。正式網站實際匯入交接4影格合成範例，原定位器covariance→原生區域、2D／3D呈現、更新／運動預測／失聯、最後量測6秒及停用static補充均通過，JS例外0、RPi API0。13個相關建置資產／模組SHA精確一致，入口／CSS／字型HTTP200。證據artifacts/moving-web-production.json、moving-assets-verification.json、moving-entry-verification.json。最後QA另補GeoJSON首尾頂點完全相同與未偵測T02標籤，Node23、native browser1重驗通過。範例是synthetic格式接線，不是組員動態Gazebo性能。
+
+v0.2正式交接包保留v0.1草稿不改寫；加入發布驗收並同步文件中GNSS／固定高度誤差相關性說明，未改演算法計算。實際組員動態定位器與真值涵蓋驗證仍是todo，不因接收端完成而升級。

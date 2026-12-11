@@ -47,7 +47,7 @@ def rssi_observation(mean, scanner_xyz, target_height_m, p1_dbm, n):
 def rssi_update(mean,covariance,*,rssi_dbm,scanner_xyz,scanner_cov_m2,
                 target_height_m,p1_dbm,n,sigma_rssi_db,target_height_sigma_m=0.,
                 extra_variance_db2=0.,nis_gate=6.6348966010212145):
-    """Update once per new measurement, at its own timestamp. Independent GNSS approximation."""
+    """Update once at measurement time. Independent GNSS/height noise approximation."""
     x,p=_state(mean,covariance);s=np.asarray(scanner_cov_m2,float)
     if s.shape!=(3,3) or not np.isfinite(s).all() or not np.allclose(s,s.T) or np.linalg.eigvalsh(s).min() < -1e-12:
         raise ValueError('Scanner covariance must be 3x3 PSD')
