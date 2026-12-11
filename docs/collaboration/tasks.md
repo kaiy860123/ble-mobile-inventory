@@ -220,3 +220,7 @@ Codex已完成兩頁統一品牌／主題、訊號目標詞彙、研究原型與
 ### GITHUB-SYNC：公開修改與Pages同步（2026-12-11）
 
 使用者要求修改同步發布，runbook已記 standing規則。91064a1同步120檔公開來源／文件／UI，37c869d修CI順序；TEST-088：396 Linux／6JS／build／Pages、8發射器韌體及5公開資產HTTP／SHA通過。GitHub版已更新；SAR-UI與其他BLE程式在GitHub可閱，RPi v0.4實機部署仍因ISSUE-053待連線。原始實驗／憑證與課程附件保持本地；無AWS或RPi改動。
+
+### SHOWCASE-INTERACTIVE：無RPi雙展示（2026-12-11）
+
+使用者指定unslop＋重構Gazebo／教室兩部分；Codex完成共用工作台、純JS格點模型／已知航位合成、12點非XIAO互動、真值隔離、匯出／重載與原operations保留。TEST-089：397完整Python／15JS／build與真實browser通過；TEST-090待GitHub推送後核CI與公開內容。RPi／AWS／Antigravity不變。

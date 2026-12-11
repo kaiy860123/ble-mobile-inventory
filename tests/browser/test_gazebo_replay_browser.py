@@ -38,9 +38,10 @@ def test_gazebo_file_import_play_seek_and_stale(tmp_path):
         await web.TCPSite(runner, '127.0.0.1', port).start()
         try:
             async with HeadlessBrowser(binary, tmp_path / 'browser-profile') as browser:
-                page = await browser.new_page(f'http://127.0.0.1:{port}/index.html')
+                page = await browser.new_page(f'http://127.0.0.1:{port}/operations.html')
                 try:
                     await page.wait_until("document.querySelector('#import-button')")
+                    await page.wait_until("document.readyState === 'complete' && document.querySelector('#run-label')?.textContent.includes('任務')")
                     await page.send('DOM.enable')
                     document = await page.send('DOM.getDocument')
                     element = await page.send('DOM.querySelector', {'nodeId': document['root']['nodeId'], 'selector': '#replay-file'})

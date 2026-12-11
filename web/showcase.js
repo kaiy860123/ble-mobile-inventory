@@ -1,0 +1,153 @@
+import './showcase.css';
+import {ClassroomSimulation,aggregate,flightData,flightEstimate,flightTruth,validateClassroomSettings} from './simulation.js';
+import {regionPath} from './marker-state.js';
+import {validateReplay} from './state.js';
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;};
+const svg=(tag,attrs,text)=>{const n=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=String(text);return n;};
+const fmt=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'—';
+let mode='gazebo',flight=flightData(),flightIndex=0,flightTimer=null,imported=null,flightSelected='T01',flightCache=new Map();
+let classroom=new ClassroomSimulation(),selectedPoint='P01',selectedDevice='BLE_6e12a4c873b0',classTimer=null,autoRun=false,storageWarned=false,noticeTimer=null;
+const STORAGE='sar-classroom-simulation-v1';
+function notice(message,error=false){clearTimeout(noticeTimer);$('app-notice').hidden=false;$('app-notice').textContent=message;$('app-notice').classList.toggle('error',error);if(!error)noticeTimer=setTimeout(()=>$('app-notice').hidden=true,6000);}
+function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(classroom.save()));}catch{if(!storageWarned){storageWarned=true;notice('瀏覽器儲存空間無法使用，本輪仍可操作與匯出。');}}}
+try{const raw=localStorage.getItem(STORAGE);if(raw)classroom=ClassroomSimulation.restore(JSON.parse(raw));}catch{notice('先前的模擬紀錄無法讀取，已開啟新一輪；沒有載入不完整資料。');}
+selectedPoint=classroom.points.find(p=>!classroom.completed.includes(p.id))?.id??'P12';
+function pauseFlight(){clearTimeout(flightTimer);flightTimer=null;$('flight-play').textContent=flightIndex>=flightLength()-1?'重新播放':flightIndex?'繼續飛行示範':'開始飛行示範';}
+function pauseClass(){clearInterval(classTimer);classTimer=null;autoRun=false;persist();}
+function showMode(value,focus=false){
+ if(!['gazebo','classroom'].includes(value))return;
+ pauseFlight();pauseClass();mode=value;
+ for(const name of ['gazebo','classroom']){const active=name===value;$('tab-'+name).setAttribute('aria-selected',String(active));$('tab-'+name).tabIndex=active?0:-1;$('pane-'+name).hidden=!active;}
+ const url=new URL(location.href);url.searchParams.set('view',value);history.replaceState(null,'',url);
+ if(focus)$('tab-'+value).focus();value==='gazebo'?renderFlight():renderClass();
+}
+for(const name of ['gazebo','classroom']){$('tab-'+name).onclick=()=>showMode(name);$('tab-'+name).onkeydown=e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();showMode(e.key==='Home'?'gazebo':e.key==='End'?'classroom':name==='gazebo'?'classroom':'gazebo',true);}};}
+function baseMap(id,bounds,{terrain=false,desks=false}={}){
+ const root=$(id);root.replaceChildren();const width=root.getBoundingClientRect().width,[x0,y0,x1,y1]=bounds,ui=800/Math.max(width,300),height=width<500?720:560;
+ root.setAttribute('viewBox',`0 0 800 ${height}`);
+ const scale=Math.min((800-56*ui)/(x1-x0),(height-56*ui)/(y1-y0)),left=(800-(x1-x0)*scale)/2,top=(height-(y1-y0)*scale)/2;
+ const pos=(x,y)=>[left+(x-x0)*scale,top+(y1-y)*scale];
+ root.append(svg('rect',{x:left,y:top,width:(x1-x0)*scale,height:(y1-y0)*scale,fill:'#f7f8f3',stroke:'#d8ded3'}));
+ if(terrain){
+  // Illustrative contours, not a real terrain or GNSS map.
+  for(let k=0;k<8;k++){let d='';for(let i=0;i<=70;i++){const x=x0+(x1-x0)*i/70,y=y0+(y1-y0)*(.12+k*.105)+Math.sin(i*.085+k*.2)*(y1-y0)*.045;if(y<y0||y>y1)continue;const[a,b]=pos(x,y);d+=`${d?'L':'M'}${a},${b}`;}root.append(svg('path',{d,fill:'none',stroke:'#e1e6da','stroke-width':1.2}));}
+ }
+ const step=desks?2:20;
+ for(let x=Math.ceil(x0/step)*step;x<=x1;x+=step){const[a,b]=pos(x,y0);root.append(svg('line',{x1:a,y1:top,x2:a,y2:b,stroke:'#e5e8e0','stroke-width':1}),svg('text',{x:a,y:b+22*ui,'text-anchor':'middle','font-size':12*ui,fill:'#697268'},x));}
+ for(let y=Math.ceil(y0/step)*step;y<=y1;y+=step){const[a,b]=pos(x0,y);root.append(svg('text',{x:a-10*ui,y:b+4*ui,'text-anchor':'end','font-size':12*ui,fill:'#697268'},y));}
+ if(desks){for(const [cx,cy]of [[1.3,.6],[4.6,.6],[1.3,2.7],[4.6,2.7],[1.3,4.8],[4.6,4.8]]){const[a,b]=pos(cx-.95,cy+.35);root.append(svg('rect',{x:a,y:b,width:1.9*scale,height:.7*scale,rx:4,fill:'#ebede4',stroke:'#d9ddce'}));}}
+ return{root,pos,ui};
+}
+function drawRegion(map,result,bounds){if(!result?.region)return;map.root.append(svg('path',{d:regionPath(result.region,bounds,map.pos),fill:'#c8864f','fill-opacity':.28,stroke:'none','data-model-region':result.device_id??'candidate'}));}
+function drawTarget(map,id,short,result,selected,onClick){
+ if(!result?.estimate)return;
+ const[x,y]=map.pos(result.estimate.x_m,result.estimate.y_m),r=(selected?6:4)*map.ui;
+ const g=svg('g',{tabindex:0,role:'button','aria-label':`選擇${short}`,style:'cursor:pointer','data-target-id':id});
+ g.append(svg('circle',{cx:x,cy:y,r,fill:result.status!=='candidate'?'#9ca398':selected?'#a9411d':'#73816f',stroke:'#fff','stroke-width':2*map.ui}),svg('text',{x:x+10*map.ui,y:y+4*map.ui,'font-size':12*map.ui,fill:'#334130'},short));
+ g.onclick=onClick;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onClick();}};map.root.append(g);
+}
+function drawTruth(map,truth){for(const p of truth){const[x,y]=map.pos(p.x_m,p.y_m),a=4*map.ui;map.root.append(svg('path',{d:`M${x-a},${y-a}l${2*a},${2*a}M${x+a},${y-a}l${-2*a},${2*a}`,stroke:'#30392e','stroke-width':1.5*map.ui,'data-evaluation-truth':p.id}));}}
+function targetList(container,devices,results,selected,click){
+ const root=$(container);root.replaceChildren();
+ for(const d of devices){const r=results.find(r=>r.device_id===d.id),b=node('button');b.dataset.device=d.id;b.setAttribute('aria-pressed',String(d.id===selected));const text=node('span');text.append(node('strong',d.label),node('small',d.kind==='other_ble'?`${d.short} · 非XIAO模擬設備`:d.short));b.append(text,node('span',`${r?.points_used??0}點`,'target-stat'));b.onclick=()=>click(d.id);root.append(b);}
+}
+function detail(container,device,result){
+ const box=$(container);box.replaceChildren();box.append(node('h3',device?.label??'選取目標'));
+ if(!result?.estimate){box.append(node('p',result?.reason??'開始累積觀測後，這裡會顯示位置與候選範圍。'));return;}
+ const list=node('dl');for(const[key,value]of [['狀態',result.status==='candidate'?'有效估計':'最後紀錄／資料不足'],['估計 X／Y',`${fmt(result.estimate.x_m)}／${fmt(result.estimate.y_m)} m`],['有效觀測位置',result.points_used===undefined?'匯入檔未提供':`${result.points_used}點`],['候選面積',result.region?`${fmt(result.region.area_m2)} m²`:'匯入檔未提供'],['區域模型權重',result.region?`${fmt(result.region.mass_actual*100,1)}%`:'未提供']]){const row=node('div');row.append(node('dt',key),node('dd',value));list.append(row);}box.append(list,node('p',result.region?`給定模型的候選範圍，非真實涵蓋率保證。${result.region.touches_boundary?'區域觸及場域邊界，可能受到搜尋範圍限制。':''}`:result.status!=='candidate'?result.reason||'保留最後位置，當下資料不足。':'匯入結果維持原估計，不補造不確定區域。'));
+}
+function flightLength(){return imported?imported.frames.length:flight.points.length;}
+function flightView(){
+ if(imported){const f=imported.frames[flightIndex],devices=f.devices.filter(d=>d.role==='target').map(d=>({id:d.id,short:d.id,label:d.id,kind:'project'}));
+  const results=f.devices.filter(d=>d.role==='target').map(d=>({device_id:d.id,points_used:undefined,status:d.quality==='valid'?'candidate':'insufficient',estimate:d.position,reason:d.reason||'匯入檔未提供有效位置'}));
+  return{devices,results,bounds:f.site.bounds_m,scanner:f.scanner.position,trail:imported.frames.slice(Math.max(0,flightIndex-600),flightIndex+1).map(v=>v.scanner.position).filter(Boolean),time:f.simulation_time_s??f.timestamp-imported.frames[0].timestamp,positionKind:f.provenance?.position_kind??'檔案航位',origin:f.provenance?.origin};
+ }
+ if(!flightCache.has(flightIndex))flightCache.set(flightIndex,flightEstimate(flight,flightIndex));
+ return{devices:flight.devices,results:flightCache.get(flightIndex),bounds:flight.settings.bounds_m,scanner:flight.points[flightIndex],trail:flight.points.slice(0,flightIndex+1),time:flight.points[flightIndex].t_s,positionKind:'模擬已知航位',origin:'synthetic'};
+}
+function renderFlight(){
+ const v=flightView();if(!v.devices.some(d=>d.id===flightSelected))flightSelected=v.devices[0]?.id;
+ $('flight-time').textContent=`${fmt(v.time,0)} s`;$('flight-observations').textContent=imported?'依匯入紀錄':flightIndex+1;
+ $('flight-located').textContent=`${v.results.filter(r=>r.status==='candidate').length} / ${v.devices.length}`;
+ $('flight-position-source').textContent=v.positionKind;$('flight-frame').textContent=imported?'匯入場域 · Local m':'合成場域 · Local m';
+ $('flight-source').textContent=imported?`匯入${v.origin==='gazebo'?'Gazebo紀錄（檔案宣告）':'合成接線紀錄'} · 保留組員輸出`:'瀏覽器合成示範 · 非Gazebo實際紀錄';
+ $('flight-map-caption').textContent=imported?'依匯入紀錄呈現位置；未提供區域時不補造估計範圍。':'內建航位與RSSI在瀏覽器合成，地形線僅為示意；不是Gazebo或實機精度成果。';
+ $('flight-slider').max=flightLength()-1;$('flight-slider').value=flightIndex;$('flight-truth').disabled=!!imported;
+ const map=baseMap('flight-map',v.bounds,{terrain:!imported}),selected=v.results.find(r=>r.device_id===flightSelected);drawRegion(map,selected,v.bounds);
+ if(v.trail.length>1)map.root.append(svg('polyline',{points:v.trail.map(p=>map.pos(p.x_m,p.y_m).join(',')).join(' '),fill:'none',stroke:'#a9411d','stroke-width':2*map.ui}));
+ if(v.scanner){const[x,y]=map.pos(v.scanner.x_m,v.scanner.y_m),a=8*map.ui;map.root.append(svg('path',{d:`M${x},${y-a}l${a*.65},${a*1.5}L${x},${y+a*.7}l${-a*.65},${-a*.2}Z`,fill:'#243b35',stroke:'#fff','stroke-width':map.ui}),svg('text',{x:x+12*map.ui,y:y-12*map.ui,fill:'#34443c','font-size':12*map.ui},'UAV'));}
+ for(const d of v.devices)drawTarget(map,d.id,d.short,v.results.find(r=>r.device_id===d.id),d.id===flightSelected,()=>{flightSelected=d.id;renderFlight();});
+ if(!imported&&$('flight-truth').checked)drawTruth(map,flightTruth());
+ targetList('flight-targets',v.devices,v.results,flightSelected,id=>{flightSelected=id;renderFlight();});detail('flight-detail',v.devices.find(d=>d.id===flightSelected),selected);
+ $('flight-step').disabled=!!flightTimer||flightIndex>=flightLength()-1;
+}
+function advanceFlight(){if(flightIndex>=flightLength()-1){pauseFlight();renderFlight();return;}flightIndex++;renderFlight();}
+function scheduleFlight(){
+ if(flightIndex>=flightLength()-1){pauseFlight();renderFlight();return;}
+ const times=imported?imported.frames.map(f=>f.timestamp):flight.points.map(p=>p.t_s);
+ flightTimer=setTimeout(()=>{advanceFlight();scheduleFlight();},Math.max(20,(times[flightIndex+1]-times[flightIndex])*1000/Number($('flight-speed').value)));
+}
+function playFlight(){if(flightTimer){pauseFlight();renderFlight();return;}if(flightIndex>=flightLength()-1)flightIndex=0;$('flight-play').textContent='暫停飛行';scheduleFlight();renderFlight();}
+$('flight-play').onclick=playFlight;$('flight-step').onclick=advanceFlight;
+$('flight-reset').onclick=()=>{pauseFlight();imported=null;flightIndex=0;flightCache.clear();$('flight-truth').checked=false;renderFlight();};
+$('flight-slider').oninput=e=>{pauseFlight();flightIndex=Number(e.target.value);renderFlight();};
+$('flight-speed').onchange=()=>{if(flightTimer){pauseFlight();playFlight();}};$('flight-truth').onchange=renderFlight;
+$('import-flight').onclick=()=>$('flight-file').click();
+$('flight-file').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>50*1024*1024)throw new Error('回放檔上限50MB');const value=validateReplay(JSON.parse(await f.text()));
+ if(value.frames.some(f=>f.source!=='simulation'||f.input_mode!=='gazebo-results'||!['gazebo','synthetic'].includes(f.provenance?.origin)))throw new Error('請使用Gazebo結果轉換器輸出的模擬回放；其他紀錄可由現場／回放控制台開啟。');
+ pauseFlight();imported=value;flightIndex=0;$('flight-truth').checked=false;renderFlight();notice('已載入回放；位置維持原演算法輸出，沒有重新求解或補造區域。');
+ }catch(error){notice(error.message,true);}finally{e.target.value='';}};
+function renderClass(){
+ const busy=!!classroom.current,running=!!classTimer,s=classroom.settings,devices=classroom.devices;
+ if(!devices.some(d=>d.id===selectedDevice))selectedDevice=devices[0].id;
+ $('class-completed').textContent=`${classroom.completed.length} / 12`;$('class-selected').textContent=classroom.current?.point_id??selectedPoint;
+ $('class-located').textContent=`${classroom.results.filter(r=>r.status==='candidate').length} / ${devices.length}`;
+ $('class-duration').value=String(s.duration_s);$('class-other').checked=s.include_other;$('class-blocked').checked=s.blocked;
+ for(const id of ['class-duration','class-other','class-blocked','class-settings','class-export'])$(id).disabled=busy;
+ $('class-auto').disabled=running||(classroom.completed.length===12&&!busy);$('class-auto').textContent=classroom.completed.length===12&&!busy?'12點已完成':busy?'繼續依序採樣':'依序採滿12點';
+ $('class-sample').disabled=running;$('class-sample').textContent=busy?'繼續本點':`採樣${selectedPoint}`;$('class-pause').disabled=!running;
+ $('class-status').textContent=busy?`${classroom.current.point_id} ${running?'採樣中':'已暫停'}`:`準備${selectedPoint}`;
+ $('class-countdown').textContent=busy?`${s.duration_s-classroom.current.elapsed}秒模擬時間`:`${s.duration_s}秒模擬採樣`;
+ $('class-progress').max=s.duration_s;$('class-progress').value=classroom.current?.elapsed??0;
+ const speed=Number($('class-speed').value);$('class-sample-note').textContent=`前1秒安定不納入；${speed}倍展示時，${s.duration_s}秒資料約用${fmt(s.duration_s/speed,1)}秒呈現。改變採樣時間或遮蔽會重開一輪。`;
+ $('class-assumptions').textContent=`設備皆靜止，天線高度假設${fmt(s.target_height_m,1)}m；n=${s.n}、σ=${s.sigma_db}dB。缺測不補值，每設備每點至少4個實收秒格。`;
+ const fresh=classroom.current?.records.filter(r=>r.device_id===selectedDevice).at(-1);
+ $('class-live-rssi').textContent=fresh?`${devices.find(d=>d.id===selectedDevice).label} · 最新RSSI ${fmt(fresh.rssi_dbm,1)} dBm${fresh.eligible?'':'（安定期不納入）'}`:'選取設備後，採樣期間會顯示新收到的模擬RSSI。';
+ const points=$('class-points');points.replaceChildren();for(const p of classroom.points){const b=node('button',p.id);b.dataset.point=p.id;b.className=(classroom.completed.includes(p.id)?'done ':'')+(selectedPoint===p.id?'selected ':'')+(classroom.current?.point_id===p.id?'active':'');b.setAttribute('aria-pressed',String(selectedPoint===p.id));b.disabled=busy;b.onclick=()=>{selectedPoint=p.id;renderClass();};points.append(b);}
+ const result=classroom.results.find(r=>r.device_id===selectedDevice),map=baseMap('class-map',s.bounds_m,{desks:true});drawRegion(map,result,s.bounds_m);
+ for(const p of classroom.points){const[x,y]=map.pos(p.x_m,p.y_m),done=classroom.completed.includes(p.id),chosen=(classroom.current?.point_id??selectedPoint)===p.id;map.root.append(svg('circle',{cx:x,cy:y,r:(chosen?6:4)*map.ui,fill:done?'#596e59':chosen?'#a9411d':'#c9cfc2',stroke:'#fff','stroke-width':map.ui}),svg('text',{x,y:y-10*map.ui,'text-anchor':'middle','font-size':12*map.ui,fill:'#56604f'},p.id));}
+ for(const d of devices)drawTarget(map,d.id,d.short,classroom.results.find(r=>r.device_id===d.id),d.id===selectedDevice,()=>{selectedDevice=d.id;renderClass();});
+ if($('class-truth').checked)drawTruth(map,classroom.evaluationTruth());
+ $('class-region-note').textContent=result?.region?`${devices.find(d=>d.id===selectedDevice).label} · ${result.points_used}個有效點 · 候選面積${fmt(result.region.area_m2)}m² · ${fmt(result.region.mass_actual*100,1)}%模型權重${result.region.touches_boundary?' · 區域觸邊':''}`:result?.reason??'至少6個分散有效點後才顯示位置；空間不足或缺測不強行出解。';
+ targetList('class-targets',devices,classroom.results,selectedDevice,id=>{selectedDevice=id;renderClass();});detail('class-detail',devices.find(d=>d.id===selectedDevice),result);
+ const rows=$('class-result-rows');rows.replaceChildren();for(const d of devices){const r=classroom.results.find(r=>r.device_id===d.id),tr=node('tr');tr.append(...[d.short,d.kind==='other_ble'?'非XIAO模擬設備':'專題標籤',r?.points_used??0,r?.estimate?`${fmt(r.estimate.x_m)}／${fmt(r.estimate.y_m)}`:'資料不足',r?.region?fmt(r.region.area_m2):'—'].map(v=>node('td',v)));rows.append(tr);}
+ $('rssi-title').textContent=`${devices.find(d=>d.id===selectedDevice).label} · 每點RSSI`;
+ const pointViews=aggregate(classroom.visits,classroom.points,devices,1)[selectedDevice],rssiRows=$('class-rssi-rows');rssiRows.replaceChildren();
+ for(const point of classroom.points){const v=pointViews.find(v=>v.point_id===point.id),tr=node('tr');tr.append(...[point.id,v?.valid_seconds??0,v?`${fmt(v.mean_rssi_dbm,1)} dBm`:'—',v&&v.valid_seconds>=4?'可用':classroom.completed.includes(point.id)?'缺測／秒格不足':'尚未完成'].map(v=>node('td',v)));rssiRows.append(tr);}
+}
+function nextPoint(){return classroom.points.find(p=>!classroom.completed.includes(p.id))?.id;}
+function startCapture(all=false){
+ if(classTimer)return;autoRun=all;
+ if(!classroom.current){if(all)selectedPoint=nextPoint()??selectedPoint;classroom.start(selectedPoint);}
+ classTimer=setInterval(()=>{
+  const complete=classroom.tick();if(complete){persist();if(autoRun&&nextPoint()){selectedPoint=nextPoint();classroom.start(selectedPoint);}else{pauseClass();selectedPoint=nextPoint()??selectedPoint;}}
+  renderClass();
+ },1000/Number($('class-speed').value));renderClass();
+}
+$('class-sample').onclick=()=>startCapture(false);$('class-auto').onclick=()=>startCapture(true);$('class-pause').onclick=()=>{pauseClass();renderClass();};
+$('class-speed').onchange=()=>{if(classTimer){const all=autoRun;pauseClass();startCapture(all);}else renderClass();};
+function newClass(settings=classroom.settings){pauseClass();validateClassroomSettings(settings);classroom=new ClassroomSimulation(settings);selectedPoint='P01';persist();renderClass();}
+$('class-reset').onclick=()=>newClass();
+$('class-duration').onchange=e=>{newClass({...classroom.settings,duration_s:Number(e.target.value)});notice('採樣時間已變更，已重開一輪合成實驗。');};
+$('class-blocked').onchange=e=>{newClass({...classroom.settings,blocked:e.target.checked});notice('遮蔽條件已變更，已重開一輪，避免混合不同條件。');};
+$('class-other').onchange=e=>{classroom.settings.include_other=e.target.checked;classroom.solve();persist();renderClass();};
+$('class-truth').onchange=renderClass;
+$('class-settings').onclick=()=>{for(const [key,id]of [['seed','seed'],['noise_db','noise'],['target_height_m','height'],['n','n'],['sigma_db','sigma']])$('setting-'+id).value=classroom.settings[key];$('class-settings-error').textContent='';$('class-settings-dialog').showModal();};
+$('class-settings-form').onsubmit=e=>{e.preventDefault();try{const s={...classroom.settings};for(const[key,id]of [['seed','seed'],['noise_db','noise'],['target_height_m','height'],['n','n'],['sigma_db','sigma']])s[key]=Number($('setting-'+id).value);validateClassroomSettings(s);newClass(s);$('class-settings-dialog').close();notice('模型設定已套用，已重開一輪；結果仍是合成資料。');}catch(error){$('class-settings-error').textContent=error.message;}};
+$('class-export').onclick=()=>{const data=classroom.recording(),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download='sar-classroom-simulation.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('已匯出模擬觀測、設定與結果；不含隱藏真值。');};
+for(const id of ['open-method','footer-method'])$(id).onclick=()=>$('method-dialog').showModal();
+for(const b of document.querySelectorAll('.close-dialog'))b.onclick=()=>b.closest('dialog').close();
+window.addEventListener('resize',()=>mode==='gazebo'?renderFlight():renderClass());
+window.addEventListener('pagehide',()=>{pauseFlight();pauseClass();});
+showMode(new URL(location.href).searchParams.get('view')==='classroom'?'classroom':'gazebo');

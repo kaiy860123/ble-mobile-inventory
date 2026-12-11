@@ -100,3 +100,11 @@ TEST-068–070：四點RSSI校正候選通過兩個新位置的離線改善比�
 使用者要求修改同步發布至GitHub。完成修改後先跑受影響檢查及建置、檢查秘密與發布清單，再提交／推送main；ci-pages.yml會驗證並部署Pages，需核對Actions結果與線上資產。未完成、失敗或未部署狀態如實保留；不得因同步而啟用實驗性功能、改RPi／AWS或上傳憑證及原始實驗／課程附件。公開程式、設定範例、測試及文件依gitignore同步；本地deliverables／artifacts維持原存放規則，另以明確挑選的合成圖片提供公開UI預覽。
 
 公開網址：https://kaiy860123.github.io/ble-mobile-inventory/；教室實驗唯讀預覽為marker-preview.html。現場採樣／私密設定仍在RPi，Pages不提供USB採樣控制。R43與UI的GitHub發布不代表RPi已部署；RPi連線限制另見ISSUE-053。
+
+## GitHub整合互動展示（2026-12-11）
+
+首頁提供Gazebo流程與教室實驗兩分頁。`?view=classroom`可直達教室；原marker-preview.html轉至此頁。內建資料全部在瀏覽器合成，不需RPi、Web Bluetooth、AWS登入或額外服務。1／5／10倍為展示速度，採樣5／10秒是模擬時間；缺測不補值。
+
+原控制台／一般回放為operations.html，RPi服務根路由優先送該檔以保留現場功能。新首頁只對獨立合成狀態提供互動，不放寬公開端對RPi設定的控制；CI先build再完整pytest。來源與操作詳docs/design/interactive-showcase.md。
+
+本地可用`npm ci`、`npm run build`後，`python -m http.server 8085 --bind 127.0.0.1 --directory web/dist`開展示。原RPi配置／raw／salt與雲端憑證不參與公開模擬；實機部署仍另按既定驗收。

@@ -1043,7 +1043,7 @@ def test_settings_endpoints_enforce_token_origin_and_config_path_boundary(config
 
 def test_public_static_html_starts_settings_disabled_and_aws_template_has_no_write_policy():
     repo_root = Path(__file__).resolve().parents[1]
-    html = (repo_root / "web" / "index.html").read_text(encoding="utf-8")
+    html = (repo_root / "web" / "operations.html").read_text(encoding="utf-8")
     assert re.search(r'<button[^>]*id="settings-button"[^>]*disabled', html)
 
     js = (repo_root / "web" / "site-settings.js").read_text(encoding="utf-8")

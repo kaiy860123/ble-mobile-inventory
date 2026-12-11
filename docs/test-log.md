@@ -729,3 +729,15 @@ TEST-088接續：本機完整396passed／63.29s、6JS與build；91064a1已推送
 TEST-088最終：公開來源91064a1（120檔）及CI順序修正37c869d已推main。修正run48723105611成功：Linux完整396passed／63.89s、6JS、build、Pages及新04路徑RPi包201檔上傳成功，包內無裝置憑證；firmware run48722855494的A01–A06／T01–T02建置成功。初次Pages逐位元組比較遇Windows工作副本CRLF與Git LF差異，改用git show HEAD的已提交來源核對；首頁、sar-theme.css、sar-mark.svg、marker-preview.html及合成PNG共5資產皆HTTP200且SHA256一致。線上標題已為專題全名。
 
 Pages：https://kaiy860123.github.io/ble-mobile-inventory/；教室預覽marker-preview.html為唯讀合成圖，現場USB採樣仍要RPi。公開同步完成不等於RPi更新；ISSUE-053網路限制保留，原始資料／私密設定未上傳。後續已完成修改依runbook同步規則執行，保留未驗／待部署狀態。
+
+## TEST-089：整合互動展示與unslop（2026-12-11）
+
+- 安裝heydamir/unslop的skills/unslop，讀SKILL、CJK／signs／tokens／refs／visuals；來源及CC BY 4.0 credit放方法對話框與設計文件。Noto Sans TC Variable 5.3.2（OFL1.1）自架，授權附public/licenses，實際Chromium字型載入通過。
+- Node22.23.2／npm test15passed：新增9項，含JSprofile格點對獨立Python mean XY／RMS在1e-10內一致、固定P1偏移不變、幾何拒用、12點非XIAO、4秒格、重採／中斷、seed／RNG重載、其他BLE開關、壞輸入與飛行轉彎。
+- 靜態Chromium完整操作1passed／11.51s；手機地圖與重載分頁調整後1passed／9.57s。驗證航線播放／拖曳／Gazebo格式匯入、保留原座標／無虛構區域、逐點及自動12點、暫停／繼續、3非XIAO位置／區域、真值不影響格點、JSON下載不含真值、重載／參數／開關、自架字型、390px無溢位、RPi API0、外部資源0、JS例外0。
+- 完整pytest397passed／74.91s（含新與舊4個browser），兩筆既有aiohttp棄用提示保留。第一次395passed／2failed：舊控制台移至operations後，原安全測試仍檢index，以及Gazebo browser取得DOM節點過早；改測正確操作台、等待ready與run-label，原disabled／AWS不具寫權檢查保留，2案重跑通過。補即時RSSI／每點資料及暫停重設入口後，新browser另1passed／9.51s，沒有刪測試。
+- npm build通過，three UI視圖圖已目視，地圖／區域為合成計算，不是實際Gazebo／現場精度。來源artifacts/showcase-browser，未寫RPi／AWS／原始實驗或啟動排程。發布依TEST-090及Actions。
+
+## TEST-090：整合展示發布準備（2026-12-11）
+
+依既定GitHub同步授權，發布前檢查公開來源、secret與diff；CI仍需先build後完整pytest。首頁切雙展示，operations保留原功能，marker-preview轉址進教室；Noto字型隨建置資產自架。實際commit／CI／線上核對接續紀錄，不能只憑本地測試標已發布。

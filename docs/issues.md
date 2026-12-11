@@ -379,3 +379,9 @@ ISSUE-053續（2026-12-11／TEST-087）：UI山難搜救主題已本地完成；
 GitHub run48722855563在91064a1上1failed／394passed／1skipped，marker browser明確assert Build web first；原流程pytest早於npm ci／build，乾淨Linux checkout沒有web/dist。調整為npm依賴／JS測試／合成demo生成／build後跑完整pytest，再上傳Pages及RPi包。保留測試與前置assert，不跳過新案例。Windows初次git commit的多字引號被命令解析拆開，沒有建立提交；改git commit -F讀本地說明檔成功，未改repo內容或繞過檢查。
 
 ISSUE-054結案：37c869d調整CI先build後browser後，run48723105611完整396passed、JS／build／打包與Pages部署全成功。發布校驗以Git LF來源而非Windows CRLF工作副本比較，5個線上資產SHA一致。失敗run保留，不刪測試或繞過發布門檻。
+
+## ISSUE-055：重構後舊操作台測試路徑與DOM時序（2026-12-11，已本地修正）
+
+新公開首頁是純模擬，實體控制仍在operations.html；原獨立安全測試讀index期待disabled實體設定按鈕，屬舊路徑期待。更新為operations且保留原disabled與AWS權限斷言。舊Gazebo browser在文件仍載入時用CDP取得已失效nodeId，改等待ready及run-label再取得節點。完整397重跑通過（TEST-089），沒有跳過。首次工具補丁同檔刪除／新增被拒未修改任何檔，保留原頁至operations後再寫新首頁；中途測試縮排錯誤用py_compile即時發現修正。
+
+另補重載時的RNG狀態保存、未完成visit標interrupted，以及飛行播放按每筆實際模擬時間差除速度計時，避免合成時間與播放倍率混淆；對應Node與browser案例通過。這些是展示／相容性修正，不代表實體精度改善。

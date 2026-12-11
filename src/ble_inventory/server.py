@@ -243,11 +243,11 @@ def create_app(config, root, mode="demo", ingest_token=None, config_path=None, s
     if dist.is_dir():
         async def dashboard(request):
             if source_override is not None:
-                text=(dist/'index.html').read_text(encoding='utf-8')
+                text=(dist/('operations.html' if (dist/'operations.html').exists() else 'index.html')).read_text(encoding='utf-8')
                 nav='<nav aria-label="專題分頁" style="padding:12px;background:#fff;color:#123;border-bottom:1px solid #ccd;display:flex;gap:24px"><a href="/">教室定位實驗</a><a href="/legacy/" aria-current="page">定位指揮台／任務回放</a></nav>'
                 text=text.replace('<body>','<body>'+nav,1)
                 return web.Response(text=text,content_type='text/html')
-            return web.FileResponse(dist/'index.html')
+            return web.FileResponse(dist/('operations.html' if (dist/'operations.html').exists() else 'index.html'))
         app.router.add_get("/", dashboard)
         app.router.add_static("/", dist, show_index=False)
     return app

@@ -4,8 +4,9 @@
 
 **研究原型：RPi最後成功部署為marker v0.3；其他BLE12點定位v0.4與搜救UI已通過本地測試，RPi離線尚未更新。實際12點精度、區域涵蓋率及RPi實體上雲仍待驗證。** 最新狀態依[測試紀錄](docs/test-log.md)與[進度](docs/progress/state.json)，不把合成畫面當搜救性能證據。
 
-- [定位指揮台／任務回放](https://kaiy860123.github.io/ble-mobile-inventory/)
-- [教室12點定位唯讀預覽](https://kaiy860123.github.io/ble-mobile-inventory/marker-preview.html)
+- [Gazebo／教室整合互動展示](https://kaiy860123.github.io/ble-mobile-inventory/)
+- [不需RPi的教室12點模擬](https://kaiy860123.github.io/ble-mobile-inventory/?view=classroom)
+- [現場控制台／一般紀錄回放](https://kaiy860123.github.io/ble-mobile-inventory/operations.html)
 - [其他BLE定位操作與假設](docs/handoffs/HW-011-other-ble-localization.md)
 
 ## 快速開始
@@ -17,7 +18,9 @@ Windows 需 Python 3.11+ 與 Node.js 20+：
 ./scripts/run-local.ps1
 ```
 
-開啟 `http://127.0.0.1:8080`。預設合成示範不代表 Gazebo 或實體設備驗證；公開頁預設為明確標示的回放。RPi、刷機、校正、AWS 登入及部署詳見 [操作說明](docs/runbook.md)。
+開啟 `http://127.0.0.1:8080`。RPi服務保留現場控制台；GitHub公開頁是明標的瀏覽器合成互動展示，不代表實際Gazebo或設備精度。RPi、刷機、校正、AWS 登入及部署詳見 [操作說明](docs/runbook.md)。
+
+教室展示可逐點／自動採滿12點、暫停與重載，估計專題標籤及3個非XIAO模擬設備的位置與候選範圍；可調RSSI波動、遮蔽、5／10秒及加速。飛行展示使用已知合成航位，也可匯入組員的Gazebo轉換回放並保留原估計。[方法、來源與設計說明](docs/design/interactive-showcase.md)
 
 ## 先讀這些文件
 

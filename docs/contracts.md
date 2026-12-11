@@ -98,3 +98,11 @@ marker設定新增other_ble_static_assumed（本次授權假設預設true）、o
 開關開啟時，停留visit記錄include_environment、開始時的stability_ids；後者包含專題設備與當時可見其他BLE，不讓後來路過／新ID無限制改變自動結束分母。採樣／計算中切換其他BLE回409。環境事件按接收及事件時間共同判斷eligible，與專題RSSI存同visit合法分段；每點每設備實收秒格達門檻、至少6個幾何合格點後用同一profile RSSI求解。結果增加kind、height_source、static_assumed與other_ble_assumptions；原盤點API分母不含BLE_*。
 
 config/private/ble-id-salt.bin維持同地址跨重啟匿名ID；salt不匯出。不同地址不合併；每輪最多128個其他BLE，非實體設備數保證。結果／session及匯出CSV可含BLE_*，舊v1 AT觀測契約未放寬。舊旁路只有RSSI原始檔不自動視為已驗證有效採樣。
+
+### GitHub瀏覽器展示支線（2026-12-11）
+
+獨立classroom-simulation-recording-v1，source=simulation、origin=browser-synthetic，含settings、合成points、visits／records、estimates與truth_used_by_solver=false；不接受或改標physical。真值只在生成／評估層，JSON預設不含真值。兩筆新觀測／模擬秒，前1秒排除，每點每設備≥4實收秒格、≥6個不同非退化位置才解。
+
+本地保存sar-classroom-simulation-v1包含version、設定、visit與RNG狀態；重載中的sampling變interrupted。重採取最新完成visit，不給重採點額外權重。上限120visits／50000records；拒絕physical記錄、壞欄位值及不合設定。此格式不是原RPi或Gazebo錄製的替代。
+
+飛行合成支線以已知模擬航位解算，不反算Anchor。Gazebo匯入限simulation且input_mode=gazebo-results、provenance.origin=gazebo|synthetic的標準回放；保留原演算法位置，缺區域不補造。舊一般回放／現場控制移至operations.html，實體API不變。
