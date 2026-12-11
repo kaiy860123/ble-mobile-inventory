@@ -373,3 +373,7 @@ ISSUE-052結案更新：核准提示重試時間後審查恢復，完整388案�
 v0.4已通過393回歸／60相容性／6JS／build／真實Chromium其他BLE12點流程，但192.168.50.243 SSH逾時。另檢查先前192.168.31.82，SSH／HTTP亦逾時；這是連線狀態，不是測試或核准拒絕。尚未傳檔、改服務或私密設定，正式v0.3保留。等待RPi通電並同網路，或使用者提供新IP；既定部署script已備妥，恢復後先pin正式hash與備份再套用，不需再刷S01。
 
 ISSUE-053續（2026-12-11／TEST-087）：UI山難搜救主題已本地完成；再讀兩個既知RPi位址，SSH及HTTP仍逾時，未部署。新增UI更新不能誤記為正式網頁已更新；舊v0.3仍為最後一次成功部署證據。
+
+## ISSUE-054：新瀏覽器案例要求先建置，舊CI順序阻擋Pages（2026-12-11）
+
+GitHub run48722855563在91064a1上1failed／394passed／1skipped，marker browser明確assert Build web first；原流程pytest早於npm ci／build，乾淨Linux checkout沒有web/dist。調整為npm依賴／JS測試／合成demo生成／build後跑完整pytest，再上傳Pages及RPi包。保留測試與前置assert，不跳過新案例。Windows初次git commit的多字引號被命令解析拆開，沒有建立提交；改git commit -F讀本地說明檔成功，未改repo內容或繞過檢查。

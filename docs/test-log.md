@@ -723,3 +723,5 @@ TEST-084收尾：發現開關切換可能留下過時環境佇列；改每次排
 - 使用者明確授權修改同步發布GitHub；遠端main與本地同為07420b9，先核分支不覆蓋遠端工作。249個可追蹤來源檔掃描無私鑰／AWS key／GitHub token／預設SSH密碼／憑證賦值、無10MB以上來源。私密設定、raw與原始附件保留忽略，僅另挑選合成UI截圖到public/previews。
 - 修正ci-pages的rpi-deployment artifact路徑，對應先前移至04分類的package-project預設；加if-no-files-found=error，避免假發布。Pages首頁使用搜救UI，增加marker-preview唯讀合成圖，不將無後端的Pages假作現場採樣。
 - 發布須以本輪完整測試、CI與遠端資產核對為證；實際commit／workflow與狀態由最終同步紀錄接續。
+
+TEST-088接續：本機完整396passed／63.29s、6JS與build；91064a1已推送120檔。GitHub首輪因先pytest後build導致marker前置assert失敗（394passed／1skipped），ISSUE-054已修順序；修正提交觸發全套重新驗證，Pages須以修正run及線上SHA核對為準。
