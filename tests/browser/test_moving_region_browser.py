@@ -27,6 +27,7 @@ def test_import_native_ellipse_prediction_and_loss(tmp_path):
                 assert await p.eval("document.querySelector('#flight-map [data-region-source=estimator]')!==null")
                 assert '原定位器協方差' in await p.eval("document.getElementById('flight-detail').textContent")
                 assert '95.0%' in await p.eval("document.getElementById('flight-detail').textContent")
+                assert '尚未偵測' in await p.eval("document.querySelector('#flight-targets [data-device=T02]').textContent")
                 first=await p.eval("document.querySelector('#flight-map [data-model-region]').getAttribute('d')")
                 await p.eval("document.getElementById('flight-slider').value='1';document.getElementById('flight-slider').dispatchEvent(new Event('input'));document.getElementById('flight-map-mode').value='2d';document.getElementById('flight-map-mode').dispatchEvent(new Event('change'))")
                 await p.wait_until("document.getElementById('flight-map-2d').dataset.regionCount==='1'")
