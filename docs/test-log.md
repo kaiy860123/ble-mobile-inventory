@@ -754,3 +754,11 @@ Pages：https://kaiy860123.github.io/ble-mobile-inventory/；教室預覽marker-
 - npm build通過；MapLibre 5.24.1的npm audit為0。選版時曾檢出舊5.14.0 XSS（GHSA-jrc7-96c5-q579），發布來源已修復，見ISSUE-056。原RPi／AWS／韌體與Antigravity未更動；發布證據接續記錄。
 
 正式發布驗收（TEST-091）：來源12440c5＋備援選單修正1dd23d7，Actions run27／48781342847之verify-build與publish成功。正式網站實際操作12合成飛行目標、原六目標／340影格回放（第40影格4個補充模型範圍）、座標保持(16.92,18.62)、最後過期禁畫新範圍、教室12點10設備／8非XIAO均通過；航照與DEM sourceLoaded=true、RPi API0、JS例外0。公開JS／CSS／動態地圖模組與共用chunks、回放及授權檔與本地建置SHA256一致。證據artifacts/terrain-pages-verification.json、live-terrain-verification.json。非真值／實機精度驗收。
+
+
+## TEST-092：預設組員回放、2D航照及WGS84優先（2026-12-11）
+
+- npm test20passed、build通過；新增WGS84合法0／衝突Local優先序／無地理原點仍由原WGS84定界／缺地理資訊不編造原點。原模型數值基準與真值隔離保留。
+- 完整pytest399passed／87.39秒、兩筆既有aiohttp棄用提示；最終2D標籤及主要座標分行調整後，3個受影響browser另3passed／17.32秒。無刪除或跳過測試。
+- 新browser涵蓋預設340影格6目標、補充預設關閉、合成12切換、重播保留team／imported、預設載入503不偷換合成、慢回應不覆蓋後續選擇、強制無WebGL仍有Leaflet2D、原WGS84與極端衝突Local的呈現優先序、無site.georeference仍在真實底圖定界、手機及教室回歸。
+- 真實Chromium聯網2D探測（artifacts/default-showcase-local.json、default-showcase-2d.png）：航照loaded=true、6目標、原主要座標「緯23.4507511／經120.2855646」、重播／切換／重載均通過，JS例外0。圖資按需讀取，未寫RPi／AWS。最終公開發布證據接續記錄。

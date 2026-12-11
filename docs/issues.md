@@ -392,3 +392,8 @@ ISSUE-054結案：37c869d調整CI先build後browser後，run48723105611完整396
 初選MapLibre5.14.0經npm audit檢出critical XSS，未發布，升至5.24.1後audit0。新增browser首次因Windows cp950解碼UTF-8 fixture失敗，明定UTF-8後通過。SVGElement沒有HTML hidden屬性，早期3D／平面同時出現；改toggleAttribute(hidden)，browser驗證互斥。候選區域描邊原沿每格／長條內部造成條紋，改只描外邊界且保留多區塊。3D點位不位移，只將文字避讓並增加對比。
 
 附件檔名與metadata場域／飛控不同，採資料內嘉義地理對準、保留原檔SHA及來源，不改稱玉山／PX4驗收。原檔未含區域且註記目標移動，因此補充靜止模型獨立標註／可關閉，過期不畫新範圍，不把補充結果當原演算法改進。TEST-091；未驗真值精度。
+
+
+## ISSUE-057：重播來源與2D／座標語意不符合需求（2026-12-11，已本地修正）
+
+前版重新開始清空imported，導致組員回放變合成；改只倒回影格，資料來源另用選單。前版2D其實是Local網格，WGS84雖用於地圖但清單主顯示Local；現以Leaflet航照為真正2D、Local另列，主位置優先原WGS84。補充靜止模型與移動回放語意易混淆，預設關閉並新增操作旁解說，不宣稱原定位器提供誤差圈。下載失敗／競態及WebGL失敗路徑均驗證（TEST-092）。

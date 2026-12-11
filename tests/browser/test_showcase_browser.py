@@ -29,6 +29,9 @@ def test_static_showcase_flight_and_12_point_other_BLE(tmp_path):
         try:
             async with HeadlessBrowser(binary,tmp_path/'profile') as browser:
                 p=await browser.new_page(f'http://127.0.0.1:{port}/index.html')
+                await p.wait_until("document.getElementById('flight-data-source')?.value==='team'&&document.querySelectorAll('#flight-targets button').length===6")
+                assert await p.eval("!document.getElementById('flight-supplement').checked")
+                await p.eval("document.getElementById('flight-data-source').value='synthetic';document.getElementById('flight-data-source').dispatchEvent(new Event('change'))")
                 await p.wait_until("document.getElementById('flight-observations')?.textContent==='1'")
                 await p.eval('document.fonts.ready')
                 assert await p.eval("Array.from(document.fonts).some(f=>f.family.includes('Noto Sans TC')&&f.status==='loaded')")

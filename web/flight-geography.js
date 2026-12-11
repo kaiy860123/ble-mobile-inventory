@@ -15,6 +15,19 @@ export function localLngLat(p,g){
  return[Math.atan2(y,x)/rad,phi/rad];
 }
 export function positionLngLat(p,g){const w=p?.wgs84;return finite(w?.longitude_deg)&&Math.abs(w.longitude_deg)<=180&&finite(w?.latitude_deg)&&Math.abs(w.latitude_deg)<=90?[w.longitude_deg,w.latitude_deg]:localLngLat(p,g);}
+export function preferredCoordinates(p){
+ const w=p?.wgs84;
+ if(finite(w?.latitude_deg)&&Math.abs(w.latitude_deg)<=90&&finite(w?.longitude_deg)&&Math.abs(w.longitude_deg)<=180)return{kind:'wgs84',latitude_deg:w.latitude_deg,longitude_deg:w.longitude_deg};
+ if(finite(p?.x_m)&&finite(p?.y_m))return{kind:'local',x_m:p.x_m,y_m:p.y_m};
+ return null;
+}
+export function geographicBounds(view){
+ const g=view.georeference,points=[view.scanner,...view.results.map(r=>r.estimate),...view.trail].map(p=>positionLngLat(p,g)).filter(Boolean);
+ if(validGeo(g)){const b=view.bounds;points.push(...[[b[0],b[1]],[b[0],b[3]],[b[2],b[1]],[b[2],b[3]]].map(([x_m,y_m])=>localLngLat({x_m,y_m},g)));}
+ if(!points.length)return null;
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+ return[[minX-(maxX===minX?.0001:0),minY-(maxY===minY?.0001:0)],[maxX+(maxX===minX?.0001:0),maxY+(maxY===minY?.0001:0)]];
+}
 export function regionRings(result,bounds){
  const r=result?.region;if(!r)return[];
  const cells=new Set(r.indices),rings=[];

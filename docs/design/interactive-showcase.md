@@ -59,3 +59,14 @@ Node數值／狀態測試驗證Python數值對照、P1平移、幾何不足、12
 飛行合成12目標；教室10設備（2標籤／8非XIAO），沿用12點、5／10秒、缺測與真值隔離。新名單不虛增組員原6目標。組員資料內容為嘉義，不因檔名移到玉山；原定位器位置、更新時間與品質保留。範圍限制見R46契約。
 
 圖資與API參考（2026-12-11查核）：[NLSC介接與授權](https://www.nlsc.gov.tw/cp.aspx?n=1547)、[官方WMTS介接](https://maps.nlsc.gov.tw/S09SOA/pro/Wmts_ajax_main.jsp)、[Terrain Tiles來源及授權](https://registry.opendata.aws/terrain-tiles/)、[MapLibre terrain](https://maplibre.org/maplibre-gl-js/docs/examples/3d-terrain/)。MapLibre初選5.14.0被audit檢出XSS後升至修復版5.24.1，最終npm audit 0。
+
+
+## R47：預設回放與2D真實圖資
+
+預設組員回放（自動載入），選單保留合成12目標與自訂匯入來源。重新開始只倒回本份資料，避免把「重播」誤作「切換來源」。非同步選擇競態、503與WebGL失敗均有browser案例。
+
+2D由原有Leaflet1.9.4呈現NLSC航照，無WebGL仍保留底圖及六目標；3D延用MapLibre，Local網格另外命名。圖資離線不影響座標及模型，原範圍仍不補造。Leaflet授權隨build。SVG樣式限定直屬平面圖，避免套用至Leaflet疊圖層；標籤避讓只移文字，實際圓點不移動。
+
+原始WGS84優先顯示於每設備清單及主位置區塊（緯度／經度分行，7位小數是顯示格式、非精度宣稱）；有WGS84時Local放次要列，沒有才Local主顯示。0經緯度合法，不用truthy判斷。無地理原點但設備有WGS84仍可在底圖呈現；無法投影的Local範圍不捏造地理位置。
+
+「補充模型是什麼？」解說：用近60秒新RSSI及無人機航位、假設目標靜止，再計算90%模型權重候選區域；不是原定位器誤差圈或90%真實涵蓋率。由於該回放註記移動目標，UI預設關閉、使用者可自行開啟討論；教室靜止模型不受影響。

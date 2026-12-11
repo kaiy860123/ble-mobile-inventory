@@ -1,9 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {localLngLat,positionLngLat,validGeo,regionRings,regionEdges,importedFlightResults} from '../web/flight-geography.js';
+import {localLngLat,positionLngLat,validGeo,regionRings,regionEdges,importedFlightResults,preferredCoordinates,geographicBounds} from '../web/flight-geography.js';
 import {flightData,flightEstimate} from '../web/simulation.js';
 const team=JSON.parse(readFileSync(new URL('../web/public/replays/team-chiayi.json',import.meta.url)));
+test('valid WGS84 wins over conflicting Local values, Local is the explicit fallback',()=>{
+ const p={x_m:123,y_m:456,wgs84:{latitude_deg:0,longitude_deg:0}};
+ assert.deepEqual(preferredCoordinates(p),{kind:'wgs84',latitude_deg:0,longitude_deg:0});assert.deepEqual(positionLngLat(p,team.frames[0].site.georeference),[0,0]);
+ assert.deepEqual(preferredCoordinates({...p,wgs84:{latitude_deg:91,longitude_deg:0}}),{kind:'local',x_m:123,y_m:456});assert.equal(preferredCoordinates(null),null);
+ const view={georeference:null,bounds:[0,0,1,1],scanner:null,trail:[],results:[{estimate:p}]};assert.ok(geographicBounds(view),'WGS84-only display does not need a fabricated origin');
+ assert.equal(geographicBounds({...view,results:[{estimate:{x_m:1,y_m:2}}]}),null);
+});
 test('WGS84 ENU conversion honors origin, rotation and recorded positions',()=>{
  const g=team.frames[0].site.georeference;
  const origin=localLngLat({x_m:0,y_m:0},g);assert.ok(Math.abs(origin[0]-g.longitude_deg)<1e-10);assert.ok(Math.abs(origin[1]-g.latitude_deg)<1e-10);

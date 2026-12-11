@@ -229,3 +229,8 @@ Codex已完成兩頁統一品牌／主題、訊號目標詞彙、研究原型與
 ### SHOWCASE-TERRAIN：3D圖資與多目標（2026-12-11）
 
 Codex整合前端／數值轉接／組員公開衍生檔；未改組員Gazebo工程。TEST-091完整398Python、19JS、聯網3D與離線備援通過。R46與HW-014定義範圍、公式及限制；公開發布已由run27及正式網站驗收（1dd23d7）。實體與雲端不變，不恢復Antigravity排程。
+
+
+### SHOWCASE-DEFAULTS：預設回放／地理資訊優先（2026-12-11）
+
+Codex依R47整合，基準dba9614；TEST-092：399Python／20JS／build及聯網2D、失敗／競態browser通過，待GitHub正式發布核對。不改原Gazebo定位器／RPi／AWS或Antigravity排程。

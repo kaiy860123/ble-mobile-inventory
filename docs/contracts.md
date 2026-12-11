@@ -115,3 +115,10 @@ web/public/replays/team-chiayi.json是附件的公開展示衍生檔：340影格
 匯入位置保持原值。snapshot_rssi_static_model是另外的範圍來源：最多24筆／近60秒，僅visible且last_seen距影格0–2.5秒的新接收；同last_seen不重複計算，以該影格scanner座標近似接收位置。須有link_prior.n／sigma、原位置有效且≥6個非退化位置；高度取原位置，格點1m，90%模型權重。缺樣、共線、過期、缺prior時不產生補充範圍。模型MAP另放range_estimate，絕不取代原estimate。快照不是完整封包、時間對準近似，移動目標違反靜止假設，不能當原定位器誤差圈。匯入cache上限96影格。
 
 WGS84優先用記錄的position.wgs84；範圍邊界／缺地理座標則用與coordinates.py同慣例的WGS84 ENU→ECEF反算及rotation_deg。無有效georeference只保留Local圖，不替匯入檔編造原點。合成示範原點明標展示對準。3D為真實DEM、倍率1×；航線與目標標記投影於地表，不是飛行高度的3D重建。
+
+
+### R47展示選擇規則
+
+資料預設team，選項synthetic／imported分開；重新開始保留選項與原紀錄，網頁重載預設team。下載以遞增請求編號辨識最新選擇，過期回覆不改畫面；下載失敗保持錯誤，無自動合成替代。補充分析是獨立靜止假設模型，UI預設false。
+
+preferredCoordinates先驗有限且合法的position.wgs84（緯±90、經±180，0合法），再用有限Local XY。地圖positionLngLat優先原WGS84，缺少時僅能用有效場地地理原點換算；兩者皆無才Local網格。geographicBounds可由實際WGS84位置定界，無須編造georeference。資料原position不變。三種視角互斥；2D航照沒有DEM／透視，3D為高程1×、航線水平投影。

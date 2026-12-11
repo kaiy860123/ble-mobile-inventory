@@ -1,6 +1,6 @@
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import {localLngLat,positionLngLat,regionRings,regionEdges,validGeo} from './flight-geography.js';
+import {localLngLat,positionLngLat,regionRings,regionEdges,validGeo,geographicBounds,preferredCoordinates} from './flight-geography.js';
 
 const collection=features=>({type:'FeatureCollection',features});
 const feature=(type,coordinates,properties={})=>({type:'Feature',properties,geometry:{type,coordinates}});
@@ -29,21 +29,21 @@ export class FlightBasemap{
   });
  }
  update(view,selected){
-  this.latest=[view,selected];if(!this.ready||!validGeo(view.georeference))return;const g=view.georeference;
-  const key=JSON.stringify([g,view.bounds]);
-  if(key!==this.key){this.key=key;const b=view.bounds,corners=[[b[0],b[1]],[b[0],b[3]],[b[2],b[1]],[b[2],b[3]]].map(([x_m,y_m])=>localLngLat({x_m,y_m},g));
-   this.map.fitBounds([[Math.min(...corners.map(p=>p[0])),Math.min(...corners.map(p=>p[1]))],[Math.max(...corners.map(p=>p[0])),Math.max(...corners.map(p=>p[1]))]],{padding:64,maxZoom:19,pitch:55,bearing:-20,duration:0});
+  this.latest=[view,selected];const bounds=geographicBounds(view);if(!this.ready||!bounds)return;const g=view.georeference;
+  const key=JSON.stringify([g,view.bounds,view.sourceKey]);
+  if(key!==this.key){this.key=key;
+   this.map.fitBounds(bounds,{padding:64,maxZoom:19,pitch:55,bearing:-20,duration:0});
   }
-  const ranges=[];for(const result of view.results){const polygons=regionRings(result,view.bounds).map(r=>[r.map(([x_m,y_m])=>localLngLat({x_m,y_m},g))]);if(polygons.length)ranges.push(feature('MultiPolygon',polygons,{id:result.device_id,selected:result.device_id===selected}));}
+  const ranges=[];if(validGeo(g))for(const result of view.results){const polygons=regionRings(result,view.bounds).map(r=>[r.map(([x_m,y_m])=>localLngLat({x_m,y_m},g))]);if(polygons.length)ranges.push(feature('MultiPolygon',polygons,{id:result.device_id,selected:result.device_id===selected}));}
   this.map.getSource('sar-ranges').setData(collection(ranges));
-  const boundaries=view.results.filter(r=>r.region).map(r=>feature('MultiLineString',regionEdges(r,view.bounds).map(edge=>edge.map(([x_m,y_m])=>localLngLat({x_m,y_m},g))),{id:r.device_id,selected:r.device_id===selected}));this.map.getSource('sar-range-boundaries').setData(collection(boundaries));
+  const boundaries=validGeo(g)?view.results.filter(r=>r.region).map(r=>feature('MultiLineString',regionEdges(r,view.bounds).map(edge=>edge.map(([x_m,y_m])=>localLngLat({x_m,y_m},g))),{id:r.device_id,selected:r.device_id===selected})):[];this.map.getSource('sar-range-boundaries').setData(collection(boundaries));
   const trail=view.trail.map(p=>positionLngLat(p,g)).filter(Boolean);this.map.getSource('sar-trail').setData(collection(trail.length>1?[feature('LineString',trail)]:[]));
   for(const m of this.markers)m.remove();this.markers=[];
   const occupied=[];
   if(view.scanner){const c=positionLngLat(view.scanner,g);if(c){const p=this.map.project(c);occupied.push([p.x-28,p.y-20,56,32]);}}
   for(const d of view.devices){const r=view.results.find(r=>r.device_id===d.id);if(!r?.estimate)continue;
    const coord=positionLngLat(r.estimate,g);if(!coord)continue;
-   const b=document.createElement('button');b.className='geo-target'+(d.id===selected?' selected':'')+(r.status==='candidate'?'':' stale');b.dataset.geoTarget=d.id;b.title=`${d.label}：X ${r.estimate.x_m.toFixed(2)}, Y ${r.estimate.y_m.toFixed(2)} m`;
+   const b=document.createElement('button');b.className='geo-target'+(d.id===selected?' selected':'')+(r.status==='candidate'?'':' stale');b.dataset.geoTarget=d.id;const preferred=preferredCoordinates(r.estimate);b.title=preferred?.kind==='wgs84'?`${d.label}：緯度 ${preferred.latitude_deg.toFixed(7)}，經度 ${preferred.longitude_deg.toFixed(7)}`:`${d.label}：Local X ${r.estimate.x_m.toFixed(2)}, Y ${r.estimate.y_m.toFixed(2)} m`;
    const dot=document.createElement('span');dot.className='geo-dot';const label=document.createElement('span');label.className='geo-target-label';label.textContent=d.short;
    const p=this.map.project(coord),offsets=[[20,-12],[20,16],[-56,-12],[-56,16],[20,-40],[-56,-40],[20,44],[-56,44]],offset=offsets.find(([x,y])=>!occupied.some(([ox,oy,w,h])=>p.x+x<ox+w&&p.x+x+44>ox&&p.y+y<oy+h&&p.y+y+24>oy))??offsets.at(-1);
    occupied.push([p.x+offset[0],p.y+offset[1],44,24]);label.style.left=`${offset[0]+12}px`;label.style.top=`${offset[1]+12}px`;
@@ -52,7 +52,7 @@ export class FlightBasemap{
   }
   const targetCount=this.markers.length;
   const selectedResult=view.results.find(r=>r.device_id===selected);
-  if(selectedResult?.range_estimate){const el=document.createElement('span');el.className='geo-model';el.textContent=`◇ ${selected}補充模型`;this.markers.push(new maplibregl.Marker({element:el}).setLngLat(localLngLat(selectedResult.range_estimate,g)).addTo(this.map));}
+  if(selectedResult?.range_estimate&&validGeo(g)){const el=document.createElement('span');el.className='geo-model';el.textContent=`◇ ${selected}補充模型`;this.markers.push(new maplibregl.Marker({element:el}).setLngLat(localLngLat(selectedResult.range_estimate,g)).addTo(this.map));}
   for(const t of view.evaluationTruth??[]){const el=document.createElement('span');el.className='geo-truth';el.textContent=`× ${t.id}真值`;el.dataset.evaluationTruth=t.id;this.markers.push(new maplibregl.Marker({element:el}).setLngLat(localLngLat(t,g)).addTo(this.map));}
   if(view.scanner){const coord=positionLngLat(view.scanner,g);if(coord){const el=document.createElement('div');el.className='geo-uav';el.textContent='UAV';this.markers.push(new maplibregl.Marker({element:el}).setLngLat(coord).addTo(this.map));}}
   this.container.dataset.targetCount=String(targetCount);this.container.dataset.regionCount=String(ranges.length);

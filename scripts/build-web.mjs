@@ -8,5 +8,6 @@ await copyFile('web/style.css', 'web/dist/style.css');
 await copyFile('web/overrides.css', 'web/dist/overrides.css');
 await cp('web/public', 'web/dist', { recursive: true });
 await copyFile('node_modules/maplibre-gl/LICENSE.txt', 'web/dist/licenses/maplibre-gl-LICENSE.txt');
+await copyFile('node_modules/leaflet/LICENSE', 'web/dist/licenses/leaflet-LICENSE.txt');
 await writeFile('web/dist/.nojekyll', '');
 console.log('Built web/dist for Raspberry Pi or GitHub Pages.');
