@@ -752,3 +752,5 @@ Pages：https://kaiy860123.github.io/ble-mobile-inventory/；教室預覽marker-
 - 真實Chromium聯網探測：MapLibre mapReady=true，航照／terrain均sourceLoaded=true，pitch55度，組員80秒影格6個原標記／4個可解補充區域；位置T01保持(16.92,18.62)，原WGS84不變。公開圖磚實際HTTP200，JS例外0、console0。證據artifacts/terrain-probe.json／png（組員模擬，非實機真值）。不以尚未完成／取消的資源status0宣稱HTTP成功。
 - 獨立browser回歸驗證圖資服務封鎖時仍可操作原資料、6目標、切換平面、原座標與補充MAP分開、補充開關／過期禁區域、390px無水平溢位。一般browser含教室10設備／8非XIAO、真值、匯出／重載；無RPi API。外部資源僅允許已授權航照／高程主機。
 - npm build通過；MapLibre 5.24.1的npm audit為0。選版時曾檢出舊5.14.0 XSS（GHSA-jrc7-96c5-q579），發布來源已修復，見ISSUE-056。原RPi／AWS／韌體與Antigravity未更動；發布證據接續記錄。
+
+正式發布驗收（TEST-091）：來源12440c5＋備援選單修正1dd23d7，Actions run27／48781342847之verify-build與publish成功。正式網站實際操作12合成飛行目標、原六目標／340影格回放（第40影格4個補充模型範圍）、座標保持(16.92,18.62)、最後過期禁畫新範圍、教室12點10設備／8非XIAO均通過；航照與DEM sourceLoaded=true、RPi API0、JS例外0。公開JS／CSS／動態地圖模組與共用chunks、回放及授權檔與本地建置SHA256一致。證據artifacts/terrain-pages-verification.json、live-terrain-verification.json。非真值／實機精度驗收。

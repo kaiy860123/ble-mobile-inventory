@@ -308,10 +308,10 @@
       "id": "SHOWCASE-TERRAIN",
       "title": "3D底圖、原座標與更多訊號目標",
       "owner": "Codex",
-      "status": "in_progress",
-      "scope": "3D航照／DEM、原六目標回放、合成12／教室10設備已驗；待Pages核對",
-      "evidence": "TEST-091：398Python／19JS、聯網3D與離線備援；無真值精度宣稱",
-      "next": "推送GitHub並核對正式3D互動／圖資與座標；保留模型範圍限制"
+      "status": "verified",
+      "scope": "3D航照／DEM、原六目標與合成12／教室10已正式發布，實機精度另驗",
+      "evidence": "TEST-091：398Python／19JS；1dd23d7 run27成功，正式3D／12點10設備與動態資產SHA通過",
+      "next": "正式網址直接展示；原回放範圍為靜止假設補充模型，需原封包／獨立真值另驗"
     }
   ]
 }

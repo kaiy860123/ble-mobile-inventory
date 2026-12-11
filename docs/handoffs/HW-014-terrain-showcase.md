@@ -1,6 +1,6 @@
 # HW-014：3D底圖、座標常駐與多目標
 
-Codex整合／審查；基準0161202。implementation=done，本地TEST-091通過，發布待CI／正式網址核對。
+Codex整合／審查；基準0161202。implementation=done、publication=verified；TEST-091與正式網站通過。
 
 使用：首頁可直接玩12個合成飛行目標，或按「組員回放（6目標）」載入附件的340影格；拖曳／播放持續更新原估計座標、RSSI、品質與位置時間。預設3D航照＋真實高程（倍率1×），右鍵旋轉；可切Local平面。教室重設後採滿12點可解2標籤＋8非XIAO。全部範圍同時低透明顯示，選取加強；點加大、白框、標籤避讓。原現場控制台保留。
 
@@ -13,3 +13,5 @@ Codex整合／審查；基準0161202。implementation=done，本地TEST-091通�
 測試：398Python／19JS／build，最後受影響browser另2通過；聯網3D實際航照、DEM sourceLoaded=true、pitch55、6原標記／4模型區域，例外0。圖資離線備援／390px／非XIAO／真值隔離／匯出／重載均通過。證據artifacts/terrain-probe、showcase-browser、TEST-091；原始檔未含真值，沒有驗證山域精度。
 
 交付：GitHub main／Pages依站立授權推送並核對。需要回退時只回退本任務來源提交，保留實驗與RPi設定。後續取得原packet／位置同步／不確定度與獨立真值後，才驗證組員定位器區域或移動目標模型；RPi／AWS未部署。
+
+正式發布驗收（TEST-091）：來源12440c5＋備援選單修正1dd23d7，Actions run27／48781342847之verify-build與publish成功。正式網站實際操作12合成飛行目標、原六目標／340影格回放（第40影格4個補充模型範圍）、座標保持(16.92,18.62)、最後過期禁畫新範圍、教室12點10設備／8非XIAO均通過；航照與DEM sourceLoaded=true、RPi API0、JS例外0。公開JS／CSS／動態地圖模組與共用chunks、回放及授權檔與本地建置SHA256一致。證據artifacts/terrain-pages-verification.json、live-terrain-verification.json。非真值／實機精度驗收。
