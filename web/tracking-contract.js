@@ -21,6 +21,6 @@ export function estimatorRegion(device,frame){
  validateMovingTarget(device,frame);const u=device.uncertainty;if(!u||device.tracking.phase==='lost')return null;
  const [[a,b],[d,e]]=u.covariance_xy_m2,off=(b+d)/2,span=Math.hypot(a-e,2*off),l1=(a+e+span)/2,l2=(a*e-off*off)/l1;
  const chi2=-2*Math.log1p(-u.probability),major=Math.sqrt(chi2*l1),minor=Math.sqrt(chi2*l2),theta=.5*Math.atan2(2*off,a-e),p=device.position,ring=[];
- for(let i=0;i<=96;i++){const t=i*2*Math.PI/96;ring.push([p.x_m+major*Math.cos(t)*Math.cos(theta)-minor*Math.sin(t)*Math.sin(theta),p.y_m+major*Math.cos(t)*Math.sin(theta)+minor*Math.sin(t)*Math.cos(theta)]);}
+ for(let i=0;i<96;i++){const t=i*2*Math.PI/96;ring.push([p.x_m+major*Math.cos(t)*Math.cos(theta)-minor*Math.sin(t)*Math.sin(theta),p.y_m+major*Math.cos(t)*Math.sin(theta)+minor*Math.sin(t)*Math.cos(theta)]);}ring.push([...ring[0]]);
  return{kind:'estimator_gaussian_xy',boundary_xy_m:ring,area_m2:Math.PI*major*minor,mass_actual:u.probability,mass_requested:u.probability,semi_major_m:major,semi_minor_m:minor,angle_deg:theta*180/Math.PI,calibration:u.calibration};
 }

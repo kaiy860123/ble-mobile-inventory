@@ -9,6 +9,7 @@ test('moving covariance is rendered without RSSI relocalization or static switch
  validateReplay(replay);const a=importedFlightResults(replay,0,{supplement:false})[0],b=importedFlightResults(replay,1,{supplement:false})[0];
  assert.equal(a.region_source,'estimator');assert.equal(a.region.kind,'estimator_gaussian_xy');assert.ok(b.region.area_m2>a.region.area_m2);assert.ok(b.estimate.x_m>a.estimate.x_m);
  assert.equal(b.tracking.phase,'predicted');assert.equal(b.status,'insufficient');assert.equal(b.region.boundary_xy_m.length,97);
+ assert.deepEqual(b.region.boundary_xy_m.at(-1),b.region.boundary_xy_m[0],'GeoJSON rings must close exactly');
  const changed=structuredClone(replay);changed.frames[1].devices[0].rssi_dbm=-127;changed.frames[1].scanner.position.x_m=1e5;
  assert.deepEqual(importedFlightResults(changed,1,{supplement:true})[0].region,b.region);
  assert.equal(importedFlightResults(replay,3,{supplement:true})[0].region,null);
