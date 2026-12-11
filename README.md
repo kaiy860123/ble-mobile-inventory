@@ -18,9 +18,9 @@ Windows 需 Python 3.11+ 與 Node.js 20+：
 ./scripts/run-local.ps1
 ```
 
-開啟 `http://127.0.0.1:8080`。RPi服務保留現場控制台；GitHub公開頁是明標的瀏覽器合成互動展示，不代表實際Gazebo或設備精度。RPi、刷機、校正、AWS 登入及部署詳見 [操作說明](docs/runbook.md)。
+開啟 `http://127.0.0.1:8080`。RPi服務保留現場控制台；GitHub公開頁預設載入組員Gazebo回放，合成示範是獨立可切換來源，不代表實機定位精度。RPi、刷機、校正、AWS 登入及部署詳見 [操作說明](docs/runbook.md)。
 
-教室展示可逐點／自動採滿12點、暫停與重載，估計專題標籤及3個非XIAO模擬設備的位置與候選範圍；可調RSSI波動、遮蔽、5／10秒及加速。飛行展示使用已知合成航位，也可匯入組員的Gazebo轉換回放並保留原估計。[方法、來源與設計說明](docs/design/interactive-showcase.md)
+教室展示可逐點／自動採滿12點、暫停與重載，估計2個專題標籤及8個非XIAO模擬設備的位置與候選範圍；可調RSSI波動、遮蔽、5／10秒及加速。Gazebo展示預設組員340影格／6目標，可切合成12目標或自行匯入。3D地形與2D航照優先真實底圖，Local網格另列；主座標先原WGS84，缺少才Local。補充靜止模型預設關閉、原未提供的範圍不補造。[方法、來源與設計說明](docs/design/interactive-showcase.md)
 
 ## 先讀這些文件
 

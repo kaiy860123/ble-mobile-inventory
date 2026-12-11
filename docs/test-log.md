@@ -762,3 +762,8 @@ Pages：https://kaiy860123.github.io/ble-mobile-inventory/；教室預覽marker-
 - 完整pytest399passed／87.39秒、兩筆既有aiohttp棄用提示；最終2D標籤及主要座標分行調整後，3個受影響browser另3passed／17.32秒。無刪除或跳過測試。
 - 新browser涵蓋預設340影格6目標、補充預設關閉、合成12切換、重播保留team／imported、預設載入503不偷換合成、慢回應不覆蓋後續選擇、強制無WebGL仍有Leaflet2D、原WGS84與極端衝突Local的呈現優先序、無site.georeference仍在真實底圖定界、手機及教室回歸。
 - 真實Chromium聯網2D探測（artifacts/default-showcase-local.json、default-showcase-2d.png）：航照loaded=true、6目標、原主要座標「緯23.4507511／經120.2855646」、重播／切換／重載均通過，JS例外0。圖資按需讀取，未寫RPi／AWS。最終公開發布證據接續記錄。
+
+
+TEST-092的首次公開CI run29（a019f3c）：398passed／1failed（104.87秒），舊Gazebo operations案例的Chrome啟動CDP未就緒，未到頁面斷言；其餘包含新增三個browser通過。依ISSUE-058修正啟動探測期限、診斷及失敗清理後重跑，不跳過或刪案例。正式發布待後續成功run與線上核對。
+
+ISSUE-058修正後本地整套browser：6passed／64.43秒，兩筆既有aiohttp提示；原operations回放、實體marker／權限及新展示案例全數通過。

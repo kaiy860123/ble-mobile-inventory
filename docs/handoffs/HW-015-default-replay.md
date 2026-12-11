@@ -11,3 +11,6 @@ Codex整合／審查，基準dba9614；TEST-092本地通過，正式發布待核
 修改web/showcase.js/css、index、flight-geography／flight-basemap與新增flight-flatmap，build附既有Leaflet授權，未新增套件。TEST-092完整399Python／20JS、最終3browser通過；實際2D航照6目標、WGS84、重播／切換／重載與例外0通過。503／慢回應競態／無WebGL／WGS84與Local衝突皆有案例。原控制台、原始附件、RPi與AWS不動。
 
 發布依使用者同步GitHub授權；回退只回本任務提交，保留原資料。正式網址驗收後更新本交接／看板。真值精度仍未驗，原檔未提供的不確定範圍不能冒充已取得。
+
+
+整合注意：run29在AG-001共用HeadlessBrowser啟動失敗，未進產品斷言，398其他案例通過。Codex修改tests/browser/test_site_settings_browser.py的啟動／清理與診斷，影響所有browser；依ISSUE-058重驗。沒有改AG-001產品權限或其他人未提交工作。

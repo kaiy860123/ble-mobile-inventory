@@ -246,18 +246,25 @@ class HeadlessBrowser:
             f"--user-data-dir={self.profile_dir}",
             "about:blank",
         ]
-        self.proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.profile_dir.mkdir(parents=True, exist_ok=True)
+        self._stderr_path = self.profile_dir / 'chromium-stderr.log'
+        self._stderr_file = self._stderr_path.open('wb')
+        self.proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=self._stderr_file)
         self.session = aiohttp.ClientSession()
-        deadline = time.monotonic() + 15.0
+        deadline = time.monotonic() + 30.0
         while time.monotonic() < deadline:
+            if self.proc.poll() is not None:
+                break
             try:
-                async with self.session.get(f"http://127.0.0.1:{self.port}/json/version") as resp:
+                async with self.session.get(f"http://127.0.0.1:{self.port}/json/version", timeout=aiohttp.ClientTimeout(total=2)) as resp:
                     if resp.status == 200:
                         return self
-            except OSError:
+            except (OSError, asyncio.TimeoutError):
                 pass
             await asyncio.sleep(0.1)
-        raise RuntimeError("Headless Chromium/Edge CDP did not become ready")
+        await self.__aexit__(None, None, None)
+        details = self._stderr_path.read_text(encoding='utf-8', errors='replace')[-3000:]
+        raise RuntimeError(f"Headless Chromium/Edge CDP did not become ready within 30s; stderr: {details}")
 
     async def new_page(self, url):
         async with self.session.put(f"http://127.0.0.1:{self.port}/json/new?{url}") as resp:
@@ -280,6 +287,9 @@ class HeadlessBrowser:
                 self.proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 self.proc.kill()
+                self.proc.wait(timeout=5)
+        if getattr(self, '_stderr_file', None):
+            self._stderr_file.close()
 
 
 def _attach_test_routes(app):
