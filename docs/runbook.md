@@ -1,6 +1,6 @@
 # 操作說明
 
-2026-12-10最新：正式RPi已部署v0.3 marker貼紙Demo（預設10秒，另可5秒／自動穩定），使用XIAO USB S01；舊完整頁在/legacy/分頁，原serial及ble整體模式也保留。其他BLE匿名開關與S01新韌體已驗，見[HW-010](handoffs/HW-010-marker-demo.md)。切換執行`sudo bash scripts/switch-rpi-input.sh ble`或`serial`，細節及驗證範圍見[HW-009](handoffs/HW-009-xiao-production.md)。原profile保留；S01校正、天線位置與Anchor／Target定位仍待實測。下方原BLE流程保留作安裝與歷史參考，不代表目前預設來源。
+2026-12-14核對：最後有實機驗收紀錄的RPi版本為v0.3 marker貼紙Demo（預設10秒，另可5秒／自動穩定），使用XIAO USB S01；舊完整頁在/legacy/分頁，原serial及ble整體模式也保留。其他BLE匿名開關與S01新韌體已驗，見[HW-010](handoffs/HW-010-marker-demo.md)。v0.4其他BLE定位已完成本地測試，尚未部署RPi，見[HW-011](handoffs/HW-011-other-ble-localization.md)。本輪無法連上已知主機，不將歷史版本視為即時狀態。切換執行`sudo bash scripts/switch-rpi-input.sh ble`或`serial`，細節及驗證範圍見[HW-009](handoffs/HW-009-xiao-production.md)。S01校正、天線位置與Anchor／Target定位仍待實測；完整缺口與驗收順序見[軟韌體自檢](reviews/RPi-XIAO-self-audit-20261214.md)。下方原BLE流程保留作安裝與歷史參考，不代表目前預設來源。
 
 ## Windows 本地展示
 
@@ -50,7 +50,7 @@ python scripts/deploy-rpi.py <RPi-IP> --user <帳號> --password-auth --install-
 ./.venv/Scripts/python.exe scripts/flash-device.py A01 --port COM5
 ```
 
-初始刷 A01–A04、T01–T02。六 Anchor 實驗使用備品 A05、A06，再將實測座標與高度加入場地名單；T03 環境保留供其他配置。新增兩塊尚待實際 USB 辨識、刷機與 BLE 驗證，支援編譯不等於已刷入。`firmware/platformio.ini` 固定工具鏈與 NimBLE 版本。若工具鏈下載失敗，保留錯誤並重試或改用 CI 編譯產物；不得把未編譯的程式說成刷機成功。
+目前8塊配置為A01–A06六個Anchor、T01一個Target、S01一個USB掃描器；S01由原T02改刷，不能同時計作T02發射器。A05／A06已有先前刷機與六Anchor收訊紀錄。T02／T03編譯環境保留供其他配置，不代表另有兩塊設備。Anchor座標存在場地設定，沒有寫入XIAO。`firmware/platformio.ini`固定工具鏈與NimBLE版本；本輪11個環境編譯通過，但未重新刷機。若工具鏈下載失敗，保留錯誤並重試或改用CI編譯產物；不得把編譯成功當作實機驗收。
 
 ## 現場校正
 
@@ -58,7 +58,7 @@ python scripts/deploy-rpi.py <RPi-IP> --user <帳號> --password-auth --install-
 2. 量測 Anchor Local 座標及各設備高度；若有地理參考，設定 WGS84 原點與 `rotation_deg`。
 3. 建立 CSV：`device_id,distance_m,rssi_dbm`；每設備至少六筆，距離至少涵蓋二倍範圍，建議多距離重複量測。
 4. 執行 `python scripts/calibrate-rssi.py <樣本.csv>`，檢查結果並加入場地設定對應設備的 `rssi_at_1m_dbm`／`path_loss_exponent`。
-5. Target 保持靜止；移動 RPi 沿有轉折的路徑收集資料，單一直線不足以穩定定位未知目標。
+5. Target保持靜止；移動S01掃描天線並保持USB連接，RPi作中央處理。12點法須先實測各貼紙天線XYZ；舊Anchor反向定位模式與12點法分開記錄。單一直線不足以穩定定位未知目標，不能沿用原RPi藍牙接收器的校正當作S01校正。
 6. 量測 Target 參考位置另存評估資料，不放入定位器的 Target 設定。
 
 ## 紀錄與失敗處理
@@ -99,11 +99,11 @@ TEST-068–070：四點RSSI校正候選通過兩個新位置的離線改善比�
 
 使用者要求修改同步發布至GitHub。完成修改後先跑受影響檢查及建置、檢查秘密與發布清單，再提交／推送main；ci-pages.yml會驗證並部署Pages，需核對Actions結果與線上資產。未完成、失敗或未部署狀態如實保留；不得因同步而啟用實驗性功能、改RPi／AWS或上傳憑證及原始實驗／課程附件。公開程式、設定範例、測試及文件依gitignore同步；本地deliverables／artifacts維持原存放規則，另以明確挑選的合成圖片提供公開UI預覽。
 
-公開網址：https://kaiy860123.github.io/ble-mobile-inventory/；教室實驗唯讀預覽為marker-preview.html。現場採樣／私密設定仍在RPi，Pages不提供USB採樣控制。R43與UI的GitHub發布不代表RPi已部署；RPi連線限制另見ISSUE-053。
+公開網址：https://kaiy860123.github.io/ble-mobile-inventory/；教室可操作模擬為`?view=classroom`，marker-preview.html轉至該頁。現場採樣／私密設定仍在RPi，Pages不提供USB採樣控制。UI的GitHub發布不代表RPi已部署；RPi連線限制另見ISSUE-053及TEST-099。
 
 ## GitHub整合互動展示（2026-12-11）
 
-首頁提供Gazebo流程與教室實驗兩分頁。`?view=classroom`可直達教室；原marker-preview.html轉至此頁。內建資料全部在瀏覽器合成，不需RPi、Web Bluetooth、AWS登入或額外服務。1／5／10倍為展示速度，採樣5／10秒是模擬時間；缺測不補值。
+首頁提供Gazebo流程與教室實驗兩分頁。`?view=classroom`可直達教室；原marker-preview.html轉至此頁。Gazebo預設讀取組員回放，合成12目標另可切換；教室互動採用瀏覽器合成資料，不需RPi、Web Bluetooth、AWS登入或額外服務。1／5／10倍為展示速度，採樣5／10秒是模擬時間；缺測不補值。
 
 原控制台／一般回放為operations.html，RPi服務根路由優先送該檔以保留現場功能。新首頁只對獨立合成狀態提供互動，不放寬公開端對RPi設定的控制；CI先build再完整pytest。來源與操作詳docs/design/interactive-showcase.md。
 

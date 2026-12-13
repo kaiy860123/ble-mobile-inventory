@@ -20,22 +20,32 @@ def decode_frame(frame, request, sent_utc, elapsed):
     """
     if not 0 <= elapsed <= 0.25:
         raise ValueError("USB response timeout / excessive RTT")
+    if not isinstance(frame, dict):
+        raise ValueError("USB frame must be a JSON object")
     if frame.get("protocol") != "xiao-scan-v1" or type(frame.get("request")) is not int or frame.get("request") != request:
         raise ValueError("USB protocol or request mismatch")
     for key in ("boot", "uptime_us", "dropped"):
         if type(frame.get(key)) is not int or frame[key] < 0:
             raise ValueError("Invalid receiver counters")
+    capabilities = frame.get('capabilities', [])
+    if not isinstance(capabilities, list) or len(capabilities) > 16 or any(
+            not isinstance(value, str) or len(value) > 64 for value in capabilities):
+        raise ValueError("Invalid receiver capabilities")
     events = frame.get("events")
     if not isinstance(events, list) or len(events) > 128:
         raise ValueError("Invalid receiver events")
     latest = {}
     for event in events:
+        if not isinstance(event, dict):
+            raise ValueError("USB event must be a JSON object")
         age = event.get("age_us")
         rssi = event.get("rssi_dbm")
         if type(age) is not int or age < 0 or age > frame["uptime_us"]:
             raise ValueError("Invalid event age")
-        if type(rssi) not in (int, float) or not math.isfinite(rssi) or not -127 <= rssi <= 20:
+        if type(rssi) not in (int, float) or not -127 <= rssi <= 20 or not math.isfinite(rssi):
             raise ValueError("Invalid RSSI")
+        if not isinstance(event.get('manufacturer_hex'), str):
+            raise ValueError("Invalid manufacturer hex")
         raw = bytes.fromhex(event["manufacturer_hex"])
         obs = decode_advertisement(raw[2:]) if raw[:2] == b"\xff\xff" else None
         if obs and age <= 1_000_000:
@@ -62,18 +72,29 @@ class SerialSource:
         self.identity_salt_path=(self.raw_path.parents[3]/'config/private/ble-id-salt.bin') if self.raw_path.parent.name=='usb' and self.raw_path.parent.parent.name=='raw' else None
 
     async def start(self):
+        if self._thread is not None and self._thread.is_alive():
+            raise RuntimeError("XIAO USB reader already running")
         if self.serial_factory is None:
             import serial  # Fail visibly if the optional dependency is missing.
         if self.identity_salt_path is not None:
             self._salt=identity_salt(self.identity_salt_path)
+        self._stop.clear()
+        with self._lock:
+            self._pending = None
+            self._environment = []
+            self.environment_supported = False
+            self.error = "等待 XIAO USB 接收器"
         self._thread = threading.Thread(target=self._worker, name="xiao-usb", daemon=True)
         self._thread.start()
 
     def _worker(self):
-        import serial
-        factory = self.serial_factory or serial.Serial
         request = 0
         try:
+            if self.serial_factory is None:
+                import serial
+                factory = serial.Serial
+            else:
+                factory = self.serial_factory
             self.raw_path.parent.mkdir(parents=True, exist_ok=True)
             with self.raw_path.open("a", encoding="utf-8", buffering=1) as raw:
                 while not self._stop.is_set():
@@ -105,10 +126,15 @@ class SerialSource:
                     except (OSError, ValueError, KeyError, TypeError) as error:
                         with self._lock:
                             self._pending = None
+                            self._environment = []
                             self.error = f"XIAO USB: {type(error).__name__}: {error}"
                         self._stop.wait(1)
-        except OSError as error:
-            self.error = f"XIAO raw recording failed: {error}"
+        except Exception as error:
+            # Unexpected worker/file failures must never leave a healthy-looking API.
+            with self._lock:
+                self._pending = None
+                self._environment = []
+                self.error = f"XIAO reader stopped: {type(error).__name__}: {error}"
 
     def clear(self):
         with self._lock:
@@ -133,6 +159,13 @@ class SerialSource:
         self._stop.set()
         if self._thread:
             await asyncio.to_thread(self._thread.join, 3)
+        with self._lock:
+            self._pending = None
+            self._environment = []
+            self.environment_supported = False
+            self.error = "XIAO USB reader stopped"
+        if self._thread is not None and self._thread.is_alive():
+            raise RuntimeError("XIAO USB reader did not stop within timeout")
 
 
 def decode_environment(frame,timestamp,salt):

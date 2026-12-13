@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-14",
   "baseline": "8aab2aa（RPi實機；收訊及失聯功能通過，定位精度待改善）",
   "milestones": [
     {
@@ -339,6 +339,15 @@
       "scope": "CV-EKF或等效動態模型、原始時間對齊、covariance與獨立真值驗證；尚未取得新結果",
       "evidence": "R48／組員修改說明；舊程式為固定目標且舊回放無原生範圍",
       "next": "按交接輸出新metadata／snapshots／replay、原BLE／GNSS、truth與分情境評估"
+    },
+    {
+      "id": "CDX-RPI-XIAO-AUDIT",
+      "title": "RPi／XIAO軟韌體自檢與實機驗收缺口",
+      "owner": "Codex",
+      "status": "in_progress",
+      "scope": "程式修正及本地回歸完成；RPi新版部署與實機驗收待連線",
+      "evidence": "TEST-099／ISSUE-066：427 Python、23 Node、11韌體組態通過；USB故障與啟停修正；已知主機四項連線檢查不可達，未部署",
+      "next": "RPi可達後讀回版本／備份部署；USB拔插及冷開機／回退演練，再量測12點與S01專用校正，獨立驗證誤差及涵蓋率"
     }
   ]
 }

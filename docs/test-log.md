@@ -786,3 +786,15 @@ TEST-092正式發布完成：來源857ac9f（含a019f3c），Actions run30（487
 TEST-093正式發布：來源54f4587＋b7a8797／d82af4f，Actions run34（48795167859）verify-build與publish成功。正式網站實際匯入交接4影格合成範例，原定位器covariance→原生區域、2D／3D呈現、更新／運動預測／失聯、最後量測6秒及停用static補充均通過，JS例外0、RPi API0。13個相關建置資產／模組SHA精確一致，入口／CSS／字型HTTP200。證據artifacts/moving-web-production.json、moving-assets-verification.json、moving-entry-verification.json。最後QA另補GeoJSON首尾頂點完全相同與未偵測T02標籤，Node23、native browser1重驗通過。範例是synthetic格式接線，不是組員動態Gazebo性能。
 
 v0.2正式交接包保留v0.1草稿不改寫；加入發布驗收並同步文件中GNSS／固定高度誤差相關性說明，未改演算法計算。實際組員動態定位器與真值涵蓋驗證仍是todo，不因接收端完成而升級。
+
+
+## TEST-099：RPi／XIAO全面自檢與USB韌性修正（2026-12-14）
+
+- 環境：Windows、Python3.12.10、Node22.23.2；PlatformIO espressif32 6.10.0、NimBLE2.3.6、Arduino3.20017.241212+sha.dcc1105b、RISC-V8.4.0、esptool4.5.1。主機明細與預先工作區SHA留本地artifacts/self-audit-20261214/，不公開登入資料。
+- 修改前完整pytest：416passed／126.92秒，2個既有aiohttp bare-handler棄用警告。故障回歸初次執行10failed、含未處理執行緒警告，確認ISSUE-066；修正後serial／marker-server受影響31案通過，再補不可恢復worker錯誤的可見性及明確重啟案例。
+- 最終命令`.venv\Scripts\python.exe -X utf8 -m pytest -q --tb=short`：427passed、2個既有警告、74.83秒，包含實際無頭瀏覽器操作。中間一次受沙箱限制的完整執行為417passed／9failed：7個瀏覽器程序無法啟動、2個hardlink WinError5；改用允許本機瀏覽器及測試硬連結的環境後完整通過，沒有跳過失敗案例或修改產品來繞過限制。
+- `npm test`：23passed；`npm run build`：成功。沒有修改網頁行為或新增合成資料來替代實機。
+- `.venv\Scripts\platformio.exe run -d firmware -e A01 -e A02 -e A03 -e A04 -e A05 -e A06 -e T01 -e T02 -e T03 -e S01 -e S01_DIAG`：11succeeded／425.254秒。S01 RAM63388／327680、Flash506866／1310720 bytes；S01_DIAG RAM49820、Flash506286。二進位SHA保存在本地audit manifest。本輪未修改或重刷韌體。
+- USB新測試11案：8種壞形狀／數值拒收、錯誤JSON後重新開啟模擬USB並恢復、單一讀取者／順序停止重啟、不可恢復worker例外可見及明確重啟。工廠與串口為模擬；不是實體USB拔插驗收，也未宣稱任意並行start／stop安全。
+- 兩個已知RPi地址各測SSH22與HTTP8080，共4項均不可達。未讀回實機來源、未傳檔、未部署／冷啟動、未收新BLE資料、未碰AWS。歷史實機v0.3與本地v0.4界線保留；實體12點／S01新校正／精度涵蓋率／實收雲端端到端待驗。
+- 交付：src/ble_inventory/serial_input.py、tests/test_serial_resilience_audit.py、更新runbook、[自檢與後續驗收](reviews/RPi-XIAO-self-audit-20261214.md)。工作區其他報告／模擬未提交內容不納入本輪發布。GitHub CI及發布結果另記，不能把本地通過當成遠端已通過。
