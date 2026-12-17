@@ -23,3 +23,17 @@ dialog{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:
 .target-coordinates,.estimate-detail dd{white-space:pre-line;overflow-wrap:anywhere}.flight-source-picker{display:flex;align-items:center;gap:8px}.flight-source-picker select{font-size:12px;max-width:220px}.model-explainer{font-size:12px;margin-top:12px;color:var(--secondary);line-height:1.8}.model-explainer summary{font-weight:400;text-decoration:underline;text-underline-offset:4px}.model-explainer p{max-width:720px;margin:12px 0}.model-explainer strong{font-weight:600}.geo-map .leaflet-control-zoom a{font-family:sans-serif;font-size:20px}.geo-map .leaflet-control-attribution{font:10px/1.5 sans-serif}.flat-target-label{font:600 12px/1.5 'Noto Sans TC Variable',sans-serif;border:1px solid #176c9f;color:#16466a;box-shadow:none}.flat-model-label,.flat-truth-label{font:600 12px/1.5 'Noto Sans TC Variable',sans-serif;background:#fff3e9;border:1px dashed #a9411d;color:#8c3519;border-radius:4px;padding:4px;white-space:nowrap}.geo-map .leaflet-overlay-pane svg{margin:0;min-height:0;max-height:none}.geo-map .leaflet-container{font-family:inherit}
 .estimate-detail dl>div:nth-child(2){display:block}.estimate-detail dl>div:nth-child(2) dd{text-align:left;margin-top:8px}
 @media(max-width:700px){.flight-source-picker{width:100%}.flight-source-picker select{max-width:240px}.estimate-detail dl>div:nth-child(2){align-items:center}.estimate-detail dl>div:nth-child(2) dd{font-size:13px}}
+
+/* Presenter guide: evidence stays beside the controls on desktop and stacks on mobile. */
+.demo-guide { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.7rem 1.25rem; margin:.8rem 0 1rem; padding:.8rem 1rem; background:#eaf2ec; border:1px solid #cbdcd2; border-radius:10px; color:#263f37; }
+.demo-guide > div { flex:1 1 18rem; min-width:0; }
+.demo-guide h2 { margin:0 0 .2rem; font-size:.98rem; font-weight:700; color:#244e40; }
+.demo-guide p { margin:0; line-height:1.5; font-size:.9rem; }
+.demo-guide-jumps { display:flex; flex-wrap:wrap; gap:.35rem; }
+.demo-guide-jumps button { min-height:2.75rem; min-width:3.2rem; padding:.35rem .65rem; }
+.demo-guide-jumps [aria-current="true"] { color:#fff; background:#284f42; border-color:#284f42; }
+@media (max-width:480px) {
+ .demo-guide { padding:.7rem .8rem; }
+ .demo-guide-jumps { width:100%; }
+ .demo-guide-jumps button { flex:1; }
+}

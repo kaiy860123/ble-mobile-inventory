@@ -275,7 +275,13 @@ class HeadlessBrowser:
                 info = await resp.json()
         page = CDPPage(self.session, info["webSocketDebuggerUrl"])
         await page.connect()
-        await page.wait_until("document.readyState === 'complete'")
+        # A newly created target can first report a fully loaded about:blank
+        # before the requested HTTP/file navigation commits. URL parameters
+        # may be normalized by the app, so don't require exact URL equality.
+        ready = "document.readyState === 'complete'"
+        if url != "about:blank":
+            ready = "location.href !== 'about:blank' && " + ready
+        await page.wait_until(ready)
         return page
 
     async def __aexit__(self, exc_type, exc, tb):

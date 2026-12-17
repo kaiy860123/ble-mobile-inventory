@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-Hant" data-source="archive">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>教室定位投影｜無人機輔助山難搜救定位與指揮系統</title>
+  <link rel="stylesheet" href="./assets/screen.css"><link rel="icon" href="./sar-mark.svg">
+</head>
+<body>
+<header><img src="./sar-mark.svg" alt="" width="36" height="36"><strong>山域搜救</strong>
+  <span id="feed">教室定位</span><span id="connection" role="status">讀取資料中</span>
+</header>
+<main>
+  <section class="plan">
+    <div class="title"><h1>教室搜尋範圍</h1><span id="progress">— / 12 點</span></div>
+    <svg id="map" role="img" aria-label="六桌與天線採樣位置，從 D02 看向 D06" viewBox="0 0 1000 780"></svg>
+    <p class="key"><span>已完成測點</span><span>候選區</span><span>最佳格點</span></p>
+  </section>
+  <section class="readout" aria-label="目標與定位證據">
+    <div class="line"><h2 id="target">專題信標</h2><select id="project" aria-label="選擇專題信標" hidden></select><span id="signal"></span></div>
+    <p id="what" role="status">等待第一筆觀測</p>
+    <p class="focus" id="position">尚無位置估計</p>
+    <div class="line numbers"><div>有效測點<strong id="usable">—</strong></div><div id="area-name">候選面積<strong id="area">—</strong></div></div>
+    <p id="explain"></p>
+    <div class="evidence"><div class="line"><h3 id="chart-title">每點有效秒數</h3><span id="chart-unit"></span></div>
+      <ol id="ticks" aria-labelledby="chart-title"></ol></div>
+    <div id="archive-controls" hidden>
+      <div class="transport"><button id="play">逐點重播</button><input type="range" id="seek" aria-label="回看第幾個有效停留點" min="0" max="12" value="12"><output id="frame">12 / 12</output></div>
+      <p>按各點最後一次完成的順序重播。P09 重採一次，移動與停頓時間已壓縮。</p>
+    </div>
+    <div id="network" hidden><p>操作端 → RPi 地端服務 → 區網投影</p><small id="transport"></small></div>
+  </section>
+</main>
+<footer><span id="disclosure"></span><span>天羅地網　物聯網導論</span></footer>
+<script type="module" src="./assets/screen.js"></script>
+</body></html>

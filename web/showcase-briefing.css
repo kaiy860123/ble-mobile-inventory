@@ -1,0 +1,50 @@
+/* Same colours and horizontal navigation as the station and projection. */
+:root{--ink:#103236;--secondary:#445e5c;--muted:#516965;--accent:#a83e15;--line:#d1ddd6;background:#f6f7f3;color:var(--ink)}
+[hidden]{display:none!important}body{font-variant-numeric:tabular-nums}button,select{border-radius:6px;min-height:40px}.project-name,.section-heading h1{text-wrap:balance}
+.portal,.mission-stops{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.portal a,.portal button{font-size:14px;font-weight:500}#briefing-toggle{border-color:#306958;background:#174d45;color:white}
+.section-heading{padding:16px 0 12px}.section-heading p{margin-top:4px}
+.source-line{margin:0 0 12px;gap:12px}.flight-source-picker select{font-size:14px}
+.demo-guide{background:none;padding:8px 0;margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
+.demo-guide h2{display:none}.demo-guide p{font-size:14px;line-height:1.6}.demo-guide-jumps{gap:4px}.demo-guide-jumps button{min-height:36px;padding:4px 12px}
+.summary-strip{padding:12px 0;gap:16px;margin-bottom:16px}.summary-strip>div{gap:4px}.summary-strip strong{font-size:23px}.summary-strip span{font-size:14px}
+.mission-stops{margin:8px 0 12px;gap:8px}.mission-stops button{font-size:15px;font-weight:500}.mission-stops button[aria-pressed=true]{background:#164c46;color:white;border-color:#164c46}
+.map-surface{padding:16px;border-radius:8px}.map-toolbar{gap:8px;flex-wrap:wrap}.map-caption,.map-key,.reading-note p{font-size:14px}.map-caption{margin-top:8px}.playback{margin-top:8px;padding-top:8px}
+#selected-readout{padding:12px 0;border-block:1px solid #c4d3cd;margin:12px 0 8px}#selected-state{color:#93401c;font-weight:600;font-size:17px}#selected-coordinate{font-weight:600;font-size:clamp(17px,1.42vw,24px);margin:4px 0;overflow-wrap:anywhere}#selected-range{font-size:14px;color:var(--secondary)}.target-list button span{min-width:0}.target-list button small:empty{display:none}
+.waiting :is(.analysis-layout,.summary-strip){visibility:hidden}.target-list button:focus-visible{outline-offset:-3px}.evidence-panel{padding:0}.evidence-panel h2{font-size:19px}.analysis-layout{gap:24px}.target-list{max-height:420px;overflow:auto}
+@media(min-width:960px){
+ .showcase-shell{display:block}.rail{height:64px;display:flex;flex-direction:row;align-items:center;gap:32px;padding:0 3vw;border:0;background:#103236;color:white;position:static}
+ .product{margin:0;flex-shrink:0;color:white}.rail-label,.product small,.nav-number,.mode-nav small,.shared-method p,.shared-method ol,.rail-foot span,.rail-foot a:last-of-type{display:none}
+ .mode-nav{display:flex;align-items:center;gap:24px}.mode-nav button,.mode-nav button[aria-selected=true],.mode-nav button:hover:not(:disabled){font-weight:500;font-size:16px;color:#d4e8e2;border:0;background:none;border-radius:0;padding:16px 0;height:64px}
+ .mode-nav button[aria-selected=true]{color:white;border-bottom:3px solid #ffae72}.mode-nav button:hover:not(:disabled){color:white}
+ .shared-method,.rail-foot{padding:0;margin:0;border:0;white-space:nowrap}.shared-method{margin-left:auto}.shared-method .text-button,.rail-foot a{margin:0;color:#d4e8e2;font-size:14px}
+ main{padding:0 3vw}.masthead{padding:8px 0;min-height:64px}.masthead p+p{display:none}.section-heading h1{font-size:25px}
+ .analysis-layout{grid-template-columns:minmax(0,1fr) minmax(320px,31%)}.target-list{grid-template-columns:1fr 1fr;gap:8px}.target-list button{padding:8px}.target-list button strong{font-size:15px}.target-coordinates{font-size:13px}
+ .briefing .section-heading p,.briefing .model-explainer,.briefing #flight-load-team,.briefing .evidence-panel .subtle,.briefing .rail-foot,.briefing .shared-method,.briefing .demo-guide h2{display:none}
+ .briefing .rail{height:52px}.briefing .mode-nav button{height:52px;padding:12px 0}.briefing .masthead{min-height:52px;padding:4px 0}.briefing .section-heading{padding:8px 0;gap:8px}
+ .briefing #pane-gazebo:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:center}.briefing #pane-gazebo>*{grid-column:1/-1}.briefing #pane-gazebo .section-heading{grid-column:1}.briefing #pane-gazebo .source-line{grid-column:2;grid-row:1;justify-content:end;margin:0}
+ .briefing .section-heading h1{font-size:20px}.briefing .source-line>span{display:none}.briefing #pane-gazebo .demo-guide{display:flex;padding:4px 0}.briefing .mission-stops{margin:0 0 8px}.briefing .summary-strip{padding:8px 0;margin:0 0 12px;gap:8px}
+ .briefing .summary-strip>div{display:flex;align-items:center;gap:12px}.briefing .summary-strip strong{font-size:18px}.briefing .summary-strip span{font-size:14px}
+ .briefing .map-surface{padding:12px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center}.briefing .map-surface>*{grid-column:1/-1}
+ .briefing #pane-gazebo .surface-heading{grid-column:1}.briefing #flight-frame{display:none}.briefing .map-toolbar{grid-column:2;grid-row:1;justify-content:end;margin:0}
+ .briefing #pane-gazebo :is(.geo-map,#flight-map){height:clamp(290px,calc(100dvh - 456px),640px);margin:4px 0;min-height:0;max-height:none}
+ .briefing #flight-map-status{margin:0;font-size:12px}.briefing .map-caption{margin:8px 0 0;min-height:0}.briefing .target-list{max-height:clamp(240px,calc(100dvh - 432px),540px)}
+ .briefing .playback{margin:4px 0 0;padding:4px 0 0}.briefing .evidence-panel h2{margin:4px 0}
+ .briefing .rail{padding-right:380px}.briefing .masthead{position:absolute;right:3vw;top:0;color:white;border:0}.briefing .masthead>div:first-child{display:none}.briefing #briefing-toggle{border:1px solid #83a09c;background:transparent}
+ .briefing .mission-stops:not([hidden])+.demo-guide .demo-guide-jumps{display:none}
+ .briefing #pane-gazebo :is(.geo-map,#flight-map){height:clamp(312px,calc(100dvh - 384px),720px)}
+ .briefing #flight-map text{font-size:20px;paint-order:stroke;stroke:white;stroke-width:4px}
+ .briefing #flight-map [data-target-id] text{font-size:24px;fill:#103236}
+ .briefing .target-list{max-height:clamp(254px,calc(100dvh - 416px),580px)}
+ .briefing .evidence-panel h2{font-size:20px}.briefing .target-list button{border-radius:6px}
+ .briefing .map-caption{font-size:13px}
+ .briefing #pane-gazebo .map-surface{padding:8px 12px}
+ .briefing #pane-gazebo .map-surface .map-key{font-size:13px}
+ .briefing #flight-targets:has(>button:only-child){grid-template-columns:1fr}
+ .briefing #flight-targets>button:only-child .target-coordinates{display:none}
+ .briefing #flight-targets>button:only-child small{font-size:15px}
+ .briefing #pane-gazebo .mission-stops~.summary-strip{margin-bottom:8px}
+ .briefing #pane-gazebo .map-toolbar select{min-height:36px;padding-block:4px}
+ .briefing #pane-gazebo .map-surface>svg{overflow:hidden}
+}
+@media(max-width:959px){.masthead{flex-wrap:wrap;padding:16px 0;gap:8px;min-height:auto}.masthead p+p{display:none}.portal{justify-content:space-between;width:100%}.heading-actions{justify-content:flex-start}.portal a,.portal button{font-size:13px}.mission-stops{display:grid;grid-template-columns:1fr 1fr}.mission-stops button{padding:8px 4px;font-size:13px}.summary-strip span{font-size:12px}.map-toolbar{align-items:start}.demo-guide{flex-wrap:wrap}.demo-guide p{font-size:13px}.target-list{max-height:340px}.map-surface{padding:12px}.portal>*{min-width:0}}
