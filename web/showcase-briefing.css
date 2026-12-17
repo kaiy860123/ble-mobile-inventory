@@ -48,3 +48,82 @@
  .briefing #pane-gazebo .map-surface>svg{overflow:hidden}
 }
 @media(max-width:959px){.masthead{flex-wrap:wrap;padding:16px 0;gap:8px;min-height:auto}.masthead p+p{display:none}.portal{justify-content:space-between;width:100%}.heading-actions{justify-content:flex-start}.portal a,.portal button{font-size:13px}.mission-stops{display:grid;grid-template-columns:1fr 1fr}.mission-stops button{padding:8px 4px;font-size:13px}.summary-strip span{font-size:12px}.map-toolbar{align-items:start}.demo-guide{flex-wrap:wrap}.demo-guide p{font-size:13px}.target-list{max-height:340px}.map-surface{padding:12px}.portal>*{min-width:0}}
+
+/* Classroom field layout. Simulated acquisition and the dated replay stay separate. */
+#pane-classroom .section-heading h1 small{font-size:15px;letter-spacing:0;font-weight:500;color:#91501e;margin-left:8px}
+#pane-classroom .summary-strip{grid-template-columns:1fr 1.2fr 1.15fr 1.16fr;gap:18px;padding:15px 0;margin:0 0 18px}
+#pane-classroom .summary-strip>div{display:grid;gap:6px;align-content:start}
+#pane-classroom .summary-strip strong{font-size:clamp(21px,1.8vw,30px);color:#143c39;font-weight:600;padding:0;line-height:1.3}
+#pane-classroom .summary-strip small,#pane-classroom .summary-strip span,.class-intro{font-size:14px;color:#536964;line-height:1.5}
+.class-lab{display:grid;grid-template-columns:minmax(346px,.76fr) minmax(0,1.24fr);align-items:start;gap:18px}
+.class-lab .sampling-workflow,.class-lab .classroom-map{background:#fff;border:1px solid var(--line);border-radius:10px;display:block;padding:18px;margin:0;min-width:0}
+.class-lab .surface-heading>h2,.class-evidence h2{font-size:19px;color:#173b37;line-height:1.5;margin:0}
+.class-lab .surface-heading>span{font-size:13px;color:#476761}
+.class-intro{margin:8px 0 10px}
+.point-route.desks{display:grid;grid-template-columns:1fr 1fr;gap:13px 26px;margin:14px 0}
+.sample-desk{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;background:#f1f3eb;border:1px solid #d9e0d1;border-radius:7px;padding:5px 8px 9px}
+.sample-desk span{grid-column:1/-1;font-size:13px;line-height:1.4;color:#516958;text-align:center}
+.sample-desk button{border:1px solid #b6c3b8;font-size:16px;font-weight:550;color:#294d47;min-height:40px}
+.sample-desk button.done{background:#def0e1;color:#115640;border-color:#a5c9ae}
+.sample-desk button.done:before{content:"✓ ";font-size:12px}
+.sample-desk button.selected{background:#fff4eb;border-color:#bc4217;color:#a5350d}
+.sample-desk button.active{color:#fff;background:var(--accent)}
+.sample-desk button:disabled{opacity:.9}
+.class-lab .sample-progress{background:#edf3e9;padding:12px 14px}
+.class-lab .sample-progress strong,.class-lab #class-countdown{font-size:16px;font-weight:600;color:#173c32}
+.class-lab .sample-progress p{margin:8px 0 0;font-size:13px}
+.class-lab .sample-progress progress{display:block;margin:9px 0 12px}
+.class-controls{margin:12px 0 0;gap:9px;font-size:14px;justify-content:space-between}
+.class-controls select{min-height:36px;padding:4px 8px;font-size:14px}
+.class-advanced{margin:14px 0 0;border-top:1px solid var(--line);padding-top:12px;color:#425955;line-height:1.5;font-size:14px}
+.class-advanced summary{cursor:pointer}
+#class-anchors{display:flex;gap:7px;margin:10px 0}
+#class-anchors button{flex:1 1 0;min-width:0;padding:8px;display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;color:#385754}
+#class-anchors strong{font-size:16px;color:#a73910}
+#class-anchors button span{font-size:14px;white-space:nowrap;font-weight:400}
+#class-anchors button[aria-pressed=true]{background:#fdf0e7;border-color:#c76943}
+#class-focus{display:flex;gap:6px 15px;background:#153e3b;color:white;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 14px;border-radius:6px;font-size:17px;font-weight:550;scroll-margin-top:12px}
+#class-focus-id{color:#ffdb9a}
+#class-map{width:100%;max-height:650px;min-height:0;display:block;height:auto;margin:6px auto}
+#class-map [role=button]:focus-visible{outline:3px solid #164d49}
+#class-map [data-target-id]:hover rect{stroke-width:3.5}
+.pin-orange,.pin-purple{width:10px;height:10px;display:inline-block;border-radius:50%;background:#af3a0c;margin-right:5px}
+.pin-purple{background:#694096}
+.classroom-map .map-key{flex-wrap:wrap;row-gap:6px}
+.classroom-map .map-caption{min-height:0}
+.class-evidence{margin:14px 0;display:grid;grid-template-columns:1.3fr 1fr;gap:20px;padding:18px}
+.class-evidence>div{min-width:0}
+#class-targets{max-height:340px}
+#class-detail{border:none;margin-top:4px}
+.classroom-guide{margin:18px 0 8px}
+@media (min-width:960px){
+ .briefing #pane-classroom .summary-strip{margin-bottom:12px;padding:8px 0}
+ .briefing #pane-classroom .summary-strip>div{grid-template-columns:auto 1fr;align-items:center;gap:1px 8px}
+ .briefing #pane-classroom .summary-strip small{grid-column:1/-1;font-size:13px}
+ .briefing #pane-classroom .summary-strip strong{font-size:20px}
+ .briefing #pane-classroom .class-lab{grid-template-columns:minmax(358px,.73fr) minmax(0,1.27fr)}
+ .briefing .class-lab .sampling-workflow,.briefing .class-lab .classroom-map{padding:13px 16px}
+ .briefing #class-map{height:clamp(330px,calc(100dvh - 420px),700px)}
+ .briefing .point-route.desks{gap:10px 22px;margin:10px 0}
+ .briefing .sample-desk{padding:3px 7px 6px;gap:3px 6px}
+ .briefing .class-lab .sample-progress p{margin:4px 0 0}
+ .briefing .class-intro{margin:4px 0}
+ .briefing .class-advanced{margin-top:8px;padding-top:8px}
+ .briefing .class-lab .class-controls{margin-top:8px}
+}
+@media (max-width:959px){
+ #pane-classroom .summary-strip{grid-template-columns:1fr 1fr;gap:12px}
+ .class-lab,.class-evidence{grid-template-columns:minmax(0,1fr);gap:12px}
+ .class-lab .sampling-workflow,.class-lab .classroom-map{padding:12px}
+ .classroom-map .surface-heading{flex-wrap:wrap}
+ .classroom-map .map-key{gap:6px 10px;font-size:12px}
+ #class-anchors button{padding:6px 1px;display:grid;gap:2px}
+ #class-anchors button span{font-size:12px}
+ #class-focus{gap:5px 8px;padding:9px;font-size:14px}
+ .point-route.desks{gap:8px 18px}
+ #pane-classroom .summary-strip small,#pane-classroom .summary-strip span{font-size:12px}
+ #pane-classroom .heading-actions{flex-wrap:wrap}
+ #pane-classroom .heading-actions label{width:100%}
+ #pane-classroom .heading-actions select{max-width:100%}
+}
+@media (max-width:430px){#class-anchors button span{font-size:11px}#class-area{display:block} .class-lab .sample-desk{padding:4px;gap:4px}}

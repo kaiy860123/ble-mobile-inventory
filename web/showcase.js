@@ -1,6 +1,8 @@
 import './showcase.css';
-import {fileEdition,saveLocation,readReplay,reliefUrl} from './course-data.js';
+import {fileEdition,saveLocation,readReplay,reliefUrl,quadcopterUrl} from './course-data.js';
 import './showcase-briefing.css';
+import {localCamera} from './flight-controls.js';
+import {drawClassroom,classroomProject,calculateClassroom} from './public/classroom-layout.js';
 import {profileRegion,guideStops,focusReadout,sources} from './flight-briefing.js';
 import {ClassroomSimulation,aggregate,flightData,flightEstimate,flightTruth,validateClassroomSettings} from './simulation.js';
 import {regionPath} from './marker-state.js';
@@ -16,14 +18,42 @@ let mode='gazebo',flight=flightData(),flightIndex=0,flightTimer=null,imported=nu
 const offlineDemo=fileEdition||new URL(location.href).searchParams.get('offline')==='1';
 let basemap=null,basemapLoading=false,mapMode=offlineDemo?'local':'3d',lastFlightView=null,importRangeCache=new Map();
 let flatmap=null,flatmapLoading=false,flightSource='loading',flightLoading=true,sourceRequest=0;
-let classroom=new ClassroomSimulation(),selectedPoint='P01',selectedDevice='BLE_6e12a4c873b0',classTimer=null,autoRun=false,storageWarned=false,noticeTimer=null;
-const STORAGE='sar-classroom-simulation-v1';
 const publicSearch=new URL(location.href).searchParams;
+let classroom,selectedPoint,selectedDevice,classTimer=null,autoRun=false,storageWarned=false,noticeTimer=null,storageKey;
+let lastPlan='';
+function loadClassroom(preset){
+ storageKey=preset==='v4'?'sar-classroom-v4-three-beacons':'sar-classroom-simulation-v1';
+ classroom=new ClassroomSimulation({preset});
+ try{
+  const raw=localStorage.getItem(storageKey);
+  if(raw){
+   const saved=ClassroomSimulation.restore(JSON.parse(raw));
+   if((saved.settings.preset??'original')!==preset)throw new Error('教室配置不同');
+   classroom=saved;
+  }
+ }catch{notice('先前模擬紀錄無法讀取，已開啟新一輪。');}
+ selectedPoint=classroom.points.find(p=>!classroom.completed.includes(p.id))?.id??'P12';
+ selectedDevice=classroom.layout?'A01':'BLE_6e12a4c873b0';
+ $('class-preset').value=preset;$('class-truth').checked=false;$('class-heat').checked=true;
+ lastPlan='';
+}
+$('class-preset').onchange=ev=>{
+ pauseClass();loadClassroom(ev.target.value);
+ const url=new URL(location.href);
+ if(classroom.layout)url.searchParams.delete('classroom');else url.searchParams.set('classroom','original');
+ saveLocation(url);renderClass();
+};
 const library=new Map();
+const camera=localCamera($('flight-map'));
+$('flight-recenter').onclick=()=>{
+ if(!$('flight-map').hasAttribute('hidden'))camera.reset();
+ else (mapMode==='3d'?basemap:flatmap)?.recenter();
+};
 let briefing=fileEdition||publicSearch.get('briefing')==='1';
 function setBriefing(on){
  briefing=on;document.body.classList.toggle('briefing',on);
- $('briefing-toggle').textContent=on?'離開投影':'期末投影';
+ $('briefing-toggle').textContent=on?'還原版面':'放大展示';
+ $('briefing-toggle').title=on?'顯示完整說明和控制項，保留播放進度':'放大地圖與關鍵讀數，收起次要說明，保留播放進度';
  $('briefing-toggle').setAttribute('aria-pressed',String(on));
  const url=new URL(location.href);if(on)url.searchParams.set('briefing','1');else url.searchParams.delete('briefing');
  saveLocation(url);
@@ -31,8 +61,7 @@ function setBriefing(on){
 setBriefing(briefing);
 $('briefing-toggle').onclick=()=>{
  setBriefing(!briefing);
- if(briefing&&mode==='gazebo'&&flightSource==='team')chooseFlightSource('mountain');
- else if(mode==='gazebo')renderFlight();else renderClass();
+ if(mode==='gazebo')renderFlight();else renderClass();
 };
 function jumpEvent(sec){
  if(flightLoading||!imported)return;
@@ -40,9 +69,8 @@ function jumpEvent(sec){
  if(i<0)return;flightSelected='T01';flightIndex=i;pauseFlight();renderFlight();
 }
 function notice(message,error=false){clearTimeout(noticeTimer);$('app-notice').hidden=false;$('app-notice').textContent=message;$('app-notice').classList.toggle('error',error);if(!error)noticeTimer=setTimeout(()=>$('app-notice').hidden=true,6000);}
-function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(classroom.save()));}catch{if(!storageWarned){storageWarned=true;notice('瀏覽器儲存空間無法使用，本輪仍可操作與匯出。');}}}
-try{const raw=localStorage.getItem(STORAGE);if(raw)classroom=ClassroomSimulation.restore(JSON.parse(raw));}catch{notice('先前的模擬紀錄無法讀取，已開啟新一輪；沒有載入不完整資料。');}
-selectedPoint=classroom.points.find(p=>!classroom.completed.includes(p.id))?.id??'P12';
+function persist(){try{localStorage.setItem(storageKey,JSON.stringify(classroom.save()));}catch{if(!storageWarned){storageWarned=true;notice('瀏覽器儲存空間無法使用，本輪仍可操作與匯出。');}}}
+loadClassroom(publicSearch.get('classroom')==='original'?'original':'v4');
 function pauseFlight(){clearTimeout(flightTimer);flightTimer=null;$('flight-play').textContent=flightIndex>=flightLength()-1?'重新播放':flightIndex?'繼續飛行示範':'開始飛行示範';}
 function pauseClass(){clearInterval(classTimer);classTimer=null;autoRun=false;persist();}
 function showMode(value,focus=false){
@@ -111,8 +139,8 @@ function flightView(){
 }
 async function renderBasemap(v){
  lastFlightView=v;const available=!!geographicBounds(v),geographic=available&&mapMode!=='local';$('flight-map-3d').hidden=!geographic||mapMode!=='3d';$('flight-map-2d').hidden=!geographic||mapMode!=='2d';$('flight-map').toggleAttribute('hidden',geographic);
- $('flight-map-mode').value=mapMode;$('flight-map-status').textContent=flightSource==='mountain'&&!geographic?'玉山後四峰 · 內政部 20 m DTM 地形陰影 · 北向上':offlineDemo?'離線展示 · Local公尺網格（不載入外部圖資）':!available?'沒有WGS84座標或有效地理原點，使用Local網格圖':mapMode==='local'?'Local公尺網格圖；可切2D或3D真實底圖':mapMode==='2d'?'2D航照底圖 · WGS84':'3D地形 · 高程倍率1× · 航線為水平投影';
- if(!geographic)return;
+ $('flight-map-mode').value=mapMode;$('flight-map-status').textContent=flightSource==='mountain'&&!geographic?'玉山後四峰 · 內政部 20 m DTM 地形陰影 · 北向上':offlineDemo?'離線展示 · Local公尺網格（不載入外部圖資）':!available?'沒有WGS84座標或有效地理原點，使用Local網格圖':mapMode==='local'?'Local公尺網格圖；可切2D或3D真實底圖':mapMode==='2d'?'2D 航照 · 拖曳平移，滾輪縮放':'3D 地形 · 拖曳平移，右鍵旋轉 · 航線為水平投影';
+ if(!geographic){$('flight-map-status').textContent+=' · 拖曳平移，滾輪縮放';return;}
  if(mapMode==='2d'){
   if(!flatmap&&!flatmapLoading){flatmapLoading=true;try{const {FlightFlatmap}=await import('./flight-flatmap.js');flatmap=new FlightFlatmap($('flight-map-2d'),text=>{if(mapMode==='2d')$('flight-map-status').textContent=text;},id=>{flightSelected=id;renderFlight();});}catch{mapMode='local';notice('2D底圖無法啟用，已保留Local網格與座標。');}finally{flatmapLoading=false;}}
   if(flatmap&&mapMode==='2d'){flatmap.resize();flatmap.update(lastFlightView,flightSelected);}else if(mapMode==='local')renderBasemap(lastFlightView);return;
@@ -178,7 +206,14 @@ function renderFlight(){
  $('flight-slider').max=flightLength()-1;$('flight-slider').value=flightIndex;$('flight-truth').disabled=!!imported;
  const map=baseMap('flight-map',v.bounds,{terrain:!imported}),selected=v.results.find(r=>r.device_id===flightSelected);for(const r of v.results.filter(r=>r.device_id!==flightSelected))drawRegion(map,r,v.bounds,false);drawRegion(map,selected,v.bounds);
  if(v.trail.length>1)map.root.append(svg('polyline',{points:v.trail.map(p=>map.pos(p.x_m,p.y_m).join(',')).join(' '),fill:'none',stroke:'#a9411d','stroke-width':2*map.ui}));
- if(v.scanner){const[x,y]=map.pos(v.scanner.x_m,v.scanner.y_m),a=8*map.ui;map.root.append(svg('path',{d:`M${x},${y-a}l${a*.65},${a*1.5}L${x},${y+a*.7}l${-a*.65},${-a*.2}Z`,fill:'#243b35',stroke:'#fff','stroke-width':map.ui}),svg('text',{x:x+12*map.ui,y:y-12*map.ui,fill:'#34443c','font-size':12*map.ui},'UAV'));}
+ if(v.scanner){
+  const [x,y]=map.pos(v.scanner.x_m,v.scanner.y_m);
+  const {width:w,height:h}=map.root.getBoundingClientRect();
+  const viewHeight=map.root.viewBox.baseVal.height;
+  const size=Math.min(112,48/Math.max(.1,Math.min(w/800,h/viewHeight)));
+  map.root.append(svg('image',{x:x-size/2,y:y-size/2,width:size,height:size,href:quadcopterUrl(),'data-aircraft':'quadrotor','aria-label':'四軸無人機','pointer-events':'none'}));
+ }
+ camera.restore(v.sourceKey,map.root.viewBox.baseVal.height);
  for(const d of v.devices)drawTarget(map,d.id,d.short,v.results.find(r=>r.device_id===d.id),d.id===flightSelected,()=>{flightSelected=d.id;renderFlight();});
  if(selected?.range_estimate){const[x,y]=map.pos(selected.range_estimate.x_m,selected.range_estimate.y_m),a=6*map.ui;map.root.append(svg('path',{d:`M${x},${y-a}l${a},${a}l${-a},${a}l${-a},${-a}Z`,fill:'#a9411d',stroke:'#fff','stroke-width':2*map.ui}),svg('text',{x:x+10*map.ui,y:y-8*map.ui,'font-size':12*map.ui,fill:'#783414',stroke:'#fff','stroke-width':3*map.ui,'paint-order':'stroke'},`${flightSelected}補充模型`));}
  if(!imported&&$('flight-truth').checked)drawTruth(map,flightTruth());
@@ -224,31 +259,104 @@ $('import-flight').onclick=()=>$('flight-file').click();
 $('flight-file').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>50*1024*1024)throw new Error('回放檔上限50MB');const value=validateReplay(JSON.parse(await f.text()));
  loadFlight(value);notice('已載入回放；位置維持原輸出，補充RSSI範圍與原定位器分開標示。');
  }catch(error){notice(error.message,true);}finally{e.target.value='';}};
+function pickClassDevice(id,fromMap=false){
+ selectedDevice=id;$('class-heat').checked=true;renderClass();
+ if(fromMap){
+  const target=[...$('class-map').querySelectorAll('[data-target-id]')].find(n=>n.dataset.targetId===id);
+  target?.focus({preventScroll:true});
+  const area=$('class-focus').getBoundingClientRect();
+  if(area.top<0||area.bottom>innerHeight)$('class-focus').scrollIntoView({block:'start'});
+ }
+}
+function pickClassPoint(id){
+ if(classroom.current)return;
+ selectedPoint=id;renderClass();
+}
+function drawFloor(busy,devices,result){
+ const s=classroom.settings,keys=classroom.completed;
+ const active=classroom.current?.point_id??selectedPoint;
+ const point=classroom.points.find(p=>p.id===active);
+ const anchors=devices.filter(d=>d.kind==='project');
+ const estimateCount=kind=>classroom.results.filter(r=>r.kind===kind&&r.estimate).length;
+ const current=devices.find(d=>d.id===selectedDevice);
+ const v4=!!classroom.layout;
+ const placements=v4?calculateClassroom(classroom.layout).placements:[];
+ const desk=placements.find(p=>p.point_id===active)?.desk??'';
+ $('class-xyz').textContent=`${desk} (${fmt(point.x_m)}, ${fmt(point.y_m)}, ${fmt(point.z_m)}) m`;
+ $('class-complete-note').textContent=keys.length===12?'所有測點已完成':`下一個未完成點 ${nextPoint()}`;
+ $('class-profile').textContent=s.n===2&&s.sigma_db===4.5?'室內預設參數':'自訂參數';
+ $('class-model-note').textContent=`n = ${s.n} · σ = ${s.sigma_db} dB · 未經本場校正`;
+ $('class-device-roster').textContent=`實驗設備 ${estimateCount('project')}/${anchors.length}　其他 BLE ${estimateCount('other_ble')}/${devices.length-anchors.length}`;
+ $('class-prompt').textContent=v4?'將盒子放穩後採樣。同桌換端時旋轉 180°，天線朝桌內。':'原合成教室。依 P01 至 P12 的順序模擬採樣。';
+ $('class-orientation').textContent=v4?'講台／前方 ↑':'合成座標';
+ $('heat-option').hidden=!v4;$('ambient-pin').hidden=!s.include_other;
+ $('class-update').textContent=keys.length<6?'每台設備至少 6 個有效點':`已依 ${keys.length} 點更新`;
+ $('class-focus-id').textContent=current.short;
+ $('class-coords').textContent=result?.estimate?`X ${fmt(result.estimate.x_m)}　Y ${fmt(result.estimate.y_m)} m`:`已取得 ${result?.points_used??0} 個有效點`;
+ $('class-area').textContent=result?.region?`候選區 ${fmt(result.region.area_m2)} m²`:'等待足夠觀測';
+ const fingerprint=JSON.stringify([s,keys,busy,active,classroom.visits.length,selectedDevice,$('class-truth').checked,$('class-heat').checked]);
+ if(lastPlan===fingerprint)return;
+ lastPlan=fingerprint;
+ const points=$('class-points');points.replaceChildren();points.classList.toggle('desks',v4);
+ const appendPoint=(root,id)=>{
+  const b=node('button',id);b.dataset.point=id;
+  b.className=(keys.includes(id)?'done ':'')+(active===id?'selected ':'')+(classroom.current?.point_id===id?'active':'');
+  b.setAttribute('aria-pressed',String(active===id));b.disabled=busy;b.onclick=()=>pickClassPoint(id);
+  b.title=(keys.includes(id)?'已完成，點選可重測':'選取測點')+' '+id;root.append(b);
+ };
+ if(v4){
+  for(const n of ['D06','D05','D04','D03','D02','D01']){
+   const group=node('div',undefined,'sample-desk');group.dataset.desk=n;group.append(node('span',n));
+   for(const p of placements.filter(q=>q.desk===n).sort((a,b)=>b.edge_x_m-a.edge_x_m))appendPoint(group,p.point_id);
+   points.append(group);
+  }
+ }else for(const p of classroom.points)appendPoint(points,p.id);
+ $('class-anchors').replaceChildren();
+ for(const d of anchors){
+  const b=node('button'),r=classroom.results.find(r=>r.device_id===d.id);
+  b.dataset.beacon=d.id;b.setAttribute('aria-pressed',String(d.id===selectedDevice));
+  b.append(node('strong',d.id),node('span',r?.estimate?`(${fmt(r.estimate.x_m)}, ${fmt(r.estimate.y_m)}) m`:`${r?.points_used??0} 點`));
+  b.onclick=()=>pickClassDevice(d.id);$('class-anchors').append(b);
+ }
+ if(v4){
+  const root=$('class-map');
+  const beacons=classroom.results.map(b=>({...b,short:devices.find(d=>d.id===b.device_id)?.short}));
+  drawClassroom(root,{settings:{...s,classroom_layout:classroom.layout,points:classroom.points},points_complete:keys,sampling:classroom.current},
+   {beacons},active,selectedDevice,$('class-heat').checked,pickClassPoint,id=>pickClassDevice(id,true));
+  if($('class-truth').checked)drawTruth({root,ui:1.75,pos:classroomProject(s.bounds_m).pos},classroom.evaluationTruth());
+ }else{
+  const map=baseMap('class-map',s.bounds_m,{desks:true});map.root.removeAttribute('data-heatmap-device');
+  for(const r of classroom.results.filter(r=>r.device_id!==selectedDevice))drawRegion(map,r,s.bounds_m,false);
+  drawRegion(map,result,s.bounds_m);
+  for(const p of classroom.points){
+   const[x,y]=map.pos(p.x_m,p.y_m),done=keys.includes(p.id),chosen=active===p.id;
+   map.root.append(svg('circle',{cx:x,cy:y,r:(chosen?6:4)*map.ui,fill:done?'#596e59':chosen?'#a9411d':'#c9cfc2',stroke:'#fff','stroke-width':map.ui}),
+    svg('text',{x,y:y-10*map.ui,'text-anchor':'middle','font-size':12*map.ui,fill:'#56604f'},p.id));
+  }
+  for(const d of devices)drawTarget(map,d.id,d.short,classroom.results.find(r=>r.device_id===d.id),d.id===selectedDevice,()=>pickClassDevice(d.id,true));
+  if($('class-truth').checked)drawTruth(map,classroom.evaluationTruth());
+ }
+}
 function renderClass(){
  const busy=!!classroom.current,running=!!classTimer,s=classroom.settings,devices=classroom.devices;
  if(!devices.some(d=>d.id===selectedDevice))selectedDevice=devices[0].id;
  $('class-completed').textContent=`${classroom.completed.length} / 12`;$('class-selected').textContent=classroom.current?.point_id??selectedPoint;
  $('class-located').textContent=`${classroom.results.filter(r=>r.status==='candidate').length} / ${devices.length}`;
  $('class-duration').value=String(s.duration_s);$('class-other').checked=s.include_other;$('class-blocked').checked=s.blocked;
- for(const id of ['class-duration','class-other','class-blocked','class-settings','class-export'])$(id).disabled=busy;
+ for(const id of ['class-preset','class-duration','class-other','class-blocked','class-settings','class-export'])$(id).disabled=busy;
  $('class-auto').disabled=running||(classroom.completed.length===12&&!busy);$('class-auto').textContent=classroom.completed.length===12&&!busy?'12點已完成':busy?'繼續依序採樣':'依序採滿12點';
- $('class-sample').disabled=running;$('class-sample').textContent=busy?'繼續本點':`採樣${selectedPoint}`;$('class-pause').disabled=!running;
- $('class-status').textContent=busy?`${classroom.current.point_id} ${running?'採樣中':'已暫停'}`:`準備${selectedPoint}`;
+ $('class-sample').disabled=running;$('class-sample').textContent=busy?'繼續本點':`${classroom.completed.includes(selectedPoint)?'重測':'採樣'} ${selectedPoint}`;$('class-pause').disabled=!running;
+ $('class-status').textContent=busy?`${classroom.current.point_id} ${running?'採樣中':'已暫停'}`:classroom.completed.length===12?'全數完成，可選點重測':`準備 ${selectedPoint}`;
  $('class-countdown').textContent=busy?`${s.duration_s-classroom.current.elapsed}秒模擬時間`:`${s.duration_s}秒模擬採樣`;
  $('class-progress').max=s.duration_s;$('class-progress').value=classroom.current?.elapsed??0;
  const speed=Number($('class-speed').value);$('class-sample-note').textContent=`前1秒安定不納入；${speed}倍展示時，${s.duration_s}秒資料約用${fmt(s.duration_s/speed,1)}秒呈現。改變採樣時間或遮蔽會重開一輪。`;
- $('class-assumptions').textContent=`設備皆靜止，天線高度假設${fmt(s.target_height_m,1)}m；n=${s.n}、σ=${s.sigma_db}dB。缺測不補值，每設備每點至少4個實收秒格。`;
+ $('class-assumptions').textContent=`設備皆靜止，天線高度假設${Number(fmt(s.target_height_m,2))}m${classroom.layout?'，其他 BLE 假設 1 m':''}；n=${s.n}、σ=${s.sigma_db}dB。缺測不補值，每設備每點至少4個實收秒格。`;
  const fresh=classroom.current?.records.filter(r=>r.device_id===selectedDevice).at(-1);
  $('class-live-rssi').textContent=fresh?`${devices.find(d=>d.id===selectedDevice).label} · 最新RSSI ${fmt(fresh.rssi_dbm,1)} dBm${fresh.eligible?'':'（安定期不納入）'}`:'選取設備後，採樣期間會顯示新收到的模擬RSSI。';
- const points=$('class-points');points.replaceChildren();for(const p of classroom.points){const b=node('button',p.id);b.dataset.point=p.id;b.className=(classroom.completed.includes(p.id)?'done ':'')+(selectedPoint===p.id?'selected ':'')+(classroom.current?.point_id===p.id?'active':'');b.setAttribute('aria-pressed',String(selectedPoint===p.id));b.disabled=busy;b.onclick=()=>{selectedPoint=p.id;renderClass();};points.append(b);}
- const result=classroom.results.find(r=>r.device_id===selectedDevice),map=baseMap('class-map',s.bounds_m,{desks:true});for(const r of classroom.results.filter(r=>r.device_id!==selectedDevice))drawRegion(map,r,s.bounds_m,false);drawRegion(map,result,s.bounds_m);
- for(const p of classroom.points){const[x,y]=map.pos(p.x_m,p.y_m),done=classroom.completed.includes(p.id),chosen=(classroom.current?.point_id??selectedPoint)===p.id;map.root.append(svg('circle',{cx:x,cy:y,r:(chosen?6:4)*map.ui,fill:done?'#596e59':chosen?'#a9411d':'#c9cfc2',stroke:'#fff','stroke-width':map.ui}),svg('text',{x,y:y-10*map.ui,'text-anchor':'middle','font-size':12*map.ui,fill:'#56604f'},p.id));}
- for(const d of devices)drawTarget(map,d.id,d.short,classroom.results.find(r=>r.device_id===d.id),d.id===selectedDevice,()=>{selectedDevice=d.id;renderClass();});
- if($('class-truth').checked)drawTruth(map,classroom.evaluationTruth());
- $('class-region-note').textContent=result?.region?`${devices.find(d=>d.id===selectedDevice).label} · ${result.points_used}個有效點 · 候選面積${fmt(result.region.area_m2)}m² · ${fmt(result.region.mass_actual*100,1)}%模型權重${result.region.touches_boundary?' · 區域觸邊':''}`:result?.reason??'至少6個分散有效點後才顯示位置；空間不足或缺測不強行出解。';
- const projectCount=devices.filter(d=>d.kind==='project').length;
- $('class-device-roster').textContent=projectCount+'個專題標籤與'+(devices.length-projectCount)+'個非XIAO模擬設備';
- targetList('class-targets',devices,classroom.results,selectedDevice,id=>{selectedDevice=id;renderClass();});detail('class-detail',devices.find(d=>d.id===selectedDevice),result);
+ const result=classroom.results.find(r=>r.device_id===selectedDevice);
+ drawFloor(busy,devices,result);
+ $('class-region-note').textContent=result?.region?`${devices.find(d=>d.id===selectedDevice).label} · ${result.points_used}個有效點 · 候選面積${fmt(result.region.area_m2)}m² · ${fmt(result.region.mass_actual*100,1)}%模型權重${result.region.touches_boundary?' · 估計觸及搜尋窗邊界':''}`:result?.reason??'有效點足夠後會逐點更新。點圖上的設備編號即可查看熱圖。';
+ targetList('class-targets',devices,classroom.results,selectedDevice,id=>pickClassDevice(id));detail('class-detail',devices.find(d=>d.id===selectedDevice),result);
  const rows=$('class-result-rows');rows.replaceChildren();for(const d of devices){const r=classroom.results.find(r=>r.device_id===d.id),tr=node('tr');tr.append(...[d.short,d.kind==='other_ble'?'非XIAO模擬設備':'專題標籤',r?.points_used??0,r?.estimate?`${fmt(r.estimate.x_m)}／${fmt(r.estimate.y_m)}`:'資料不足',r?.region?fmt(r.region.area_m2):'—'].map(v=>node('td',v)));rows.append(tr);}
  $('rssi-title').textContent=`${devices.find(d=>d.id===selectedDevice).label} · 每點RSSI`;
  const pointViews=aggregate(classroom.visits,classroom.points,devices,1)[selectedDevice],rssiRows=$('class-rssi-rows');rssiRows.replaceChildren();
@@ -265,12 +373,12 @@ function startCapture(all=false){
 }
 $('class-sample').onclick=()=>startCapture(false);$('class-auto').onclick=()=>startCapture(true);$('class-pause').onclick=()=>{pauseClass();renderClass();};
 $('class-speed').onchange=()=>{if(classTimer){const all=autoRun;pauseClass();startCapture(all);}else renderClass();};
-function newClass(settings=classroom.settings){pauseClass();validateClassroomSettings(settings);classroom=new ClassroomSimulation(settings);selectedPoint='P01';persist();renderClass();}
+function newClass(settings=classroom.settings){pauseClass();validateClassroomSettings(settings);classroom=new ClassroomSimulation(settings);lastPlan='';selectedPoint='P01';persist();renderClass();}
 $('class-reset').onclick=()=>newClass();
 $('class-duration').onchange=e=>{newClass({...classroom.settings,duration_s:Number(e.target.value)});notice('採樣時間已變更，已重開一輪合成實驗。');};
 $('class-blocked').onchange=e=>{newClass({...classroom.settings,blocked:e.target.checked});notice('遮蔽條件已變更，已重開一輪，避免混合不同條件。');};
 $('class-other').onchange=e=>{classroom.settings.include_other=e.target.checked;classroom.solve();persist();renderClass();};
-$('class-truth').onchange=renderClass;
+$('class-truth').onchange=$('class-heat').onchange=renderClass;
 $('class-settings').onclick=()=>{for(const [key,id]of [['seed','seed'],['noise_db','noise'],['target_height_m','height'],['n','n'],['sigma_db','sigma']])$('setting-'+id).value=classroom.settings[key];$('class-settings-error').textContent='';$('class-settings-dialog').showModal();};
 $('class-settings-form').onsubmit=e=>{e.preventDefault();try{const s={...classroom.settings};for(const[key,id]of [['seed','seed'],['noise_db','noise'],['target_height_m','height'],['n','n'],['sigma_db','sigma']])s[key]=Number($('setting-'+id).value);validateClassroomSettings(s);newClass(s);$('class-settings-dialog').close();notice('模型設定已套用，已重開一輪；結果仍是合成資料。');}catch(error){$('class-settings-error').textContent=error.message;}};
 $('class-export').onclick=()=>{const data=classroom.recording(),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download='sar-classroom-simulation.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('已匯出模擬觀測、設定與結果；不含隱藏真值。');};

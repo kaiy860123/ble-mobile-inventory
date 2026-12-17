@@ -6,6 +6,9 @@ const offlineData = fileEdition ? JSON.parse(embedded.textContent) : null;
 export function saveLocation(url) {
   if (!fileEdition) history.replaceState(null, '', url);
 }
+export function quadcopterUrl() {
+  return offlineData?.quadcopter ?? './quadcopter.png';
+}
 export function reliefUrl() {
   return offlineData?.relief ?? './replays/yushan-relief.png';
 }

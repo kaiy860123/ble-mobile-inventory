@@ -1,3 +1,4 @@
+import {aircraftIcon,retainCamera} from './flight-controls.js';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {positionLngLat,localLngLat,geographicBounds,regionRings,regionEdges,validGeo} from './flight-geography.js';
@@ -10,10 +11,11 @@ export class FlightFlatmap{
   this.tiles.on('load',()=>{container.dataset.aerialLoaded='true';onStatus('2D航照底圖 · WGS84 · 可拖曳及縮放');});
   this.tiles.on('tileerror',()=>onStatus('部分航照無法載入，座標保留；可切Local網格圖'));
   L.control.scale({imperial:false}).addTo(this.map);this.layers=L.layerGroup().addTo(this.map);container.dataset.mapReady='true';
-  this.map.on('zoomend',()=>{if(this.latest&&!this.updating)this.update(...this.latest);});
+  retainCamera(this,()=>this.map.invalidateSize({animate:false}));
  }
  update(view,selected){
   this.latest=[view,selected];
+  if(this.interacting){this.pending=true;return;}
   const bounds=geographicBounds(view);if(!bounds)return;const g=view.georeference;
   this.updating=true;
   const key=JSON.stringify([g,view.bounds,view.sourceKey]);if(key!==this.key){this.key=key;this.map.fitBounds(bounds.map(latlng),{padding:[48,48],maxZoom:19,animate:false});}
@@ -33,9 +35,12 @@ export class FlightFlatmap{
   }
   const r=view.results.find(r=>r.device_id===selected);if(r?.range_estimate&&validGeo(g)){const el=document.createElement('span');el.textContent=`◇ ${selected}補充模型`;L.marker(latlng(localLngLat(r.range_estimate,g)),{icon:L.divIcon({className:'flat-model-label',html:el,iconSize:[120,24]})}).addTo(this.layers);}
   for(const t of view.evaluationTruth??[]){const c=positionLngLat(t,g);if(c){const el=document.createElement('span');el.textContent=`× ${t.id}真值`;L.marker(latlng(c),{icon:L.divIcon({className:'flat-truth-label',html:el,iconSize:[80,24]})}).addTo(this.layers);}}
-  const scanner=positionLngLat(view.scanner,g);if(scanner){const label=document.createElement('span');label.textContent='UAV';L.circleMarker(latlng(scanner),{radius:8,fillColor:'#173c32',fillOpacity:1,color:'#fff',weight:2}).bindTooltip(label,{permanent:true,direction:'top'}).addTo(this.layers);}
+  const scanner=positionLngLat(view.scanner,g);if(scanner){
+   L.marker(latlng(scanner),{interactive:false,keyboard:false,icon:L.divIcon({
+    className:'flight-aircraft',html:aircraftIcon(),iconSize:[46,46],iconAnchor:[23,23]
+   })}).addTo(this.layers);
+  }
   this.container.dataset.targetCount=String(count);this.container.dataset.regionCount=String(ranges);this.container.dataset.center=JSON.stringify(this.map.getCenter());
   this.updating=false;
  }
- resize(){this.map.invalidateSize({animate:false});}
 }

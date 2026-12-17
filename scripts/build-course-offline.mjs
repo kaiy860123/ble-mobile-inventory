@@ -8,9 +8,10 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const output=resolve(root,'artifacts/final-1217/offline');
 const read=(p,encoding='utf8')=>readFile(resolve(root,p),encoding);
 const asset=async (type,path)=>`data:${type};base64,${await read(path,'base64')}`;
-const [logo,relief]=await Promise.all([
+const [logo,relief,quadcopter]=await Promise.all([
   asset('image/svg+xml','web/public/sar-mark.svg'),
   asset('image/png','web/public/replays/yushan-relief.png'),
+  asset('image/png','web/public/quadcopter.png'),
 ]);
 await mkdir(output,{recursive:true});
 
@@ -33,7 +34,7 @@ async function fileEdition(entry, template, filename, files){
     ...files.map(name=>read('web/public/replays/'+name)),
   ]);
   const inline=Object.fromEntries(files.map((k,i)=>[k,JSON.parse(data[i])]));
-  if(entry==='showcase')inline.relief=relief;
+  if(entry==='showcase')Object.assign(inline,{relief,quadcopter});
   const css=compiled.outputFiles.find(f=>f.path.endsWith('.css')).text;
   const code=compiled.outputFiles.find(f=>f.path.endsWith('.js')).text;
   const payload=JSON.stringify(inline).replaceAll('<','\\u003c');

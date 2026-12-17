@@ -52,7 +52,7 @@ def test_static_showcase_flight_and_12_point_other_BLE(tmp_path):
                 await p.eval("document.getElementById('flight-slider').value='19';document.getElementById('flight-slider').dispatchEvent(new Event('input'))")
                 assert '最後紀錄' in await p.eval("document.getElementById('flight-detail').textContent")
                 # Switch within the same shell, then capture with the real controls.
-                await p.eval("document.getElementById('tab-classroom').click();document.getElementById('class-duration').value='5';document.getElementById('class-duration').dispatchEvent(new Event('change'));document.getElementById('class-speed').value='10';document.getElementById('class-speed').dispatchEvent(new Event('change'));document.getElementById('class-sample').click()")
+                await p.eval("document.getElementById('tab-classroom').click();document.getElementById('class-preset').value='original';document.getElementById('class-preset').dispatchEvent(new Event('change'));document.getElementById('class-duration').value='5';document.getElementById('class-duration').dispatchEvent(new Event('change'));document.getElementById('class-speed').value='10';document.getElementById('class-speed').dispatchEvent(new Event('change'));document.getElementById('class-sample').click()")
                 await p.wait_until("document.getElementById('class-progress').value>=1")
                 await p.eval("document.getElementById('class-pause').click()")
                 before=await p.eval("document.getElementById('class-progress').value");await asyncio.sleep(.25)

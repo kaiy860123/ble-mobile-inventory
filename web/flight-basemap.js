@@ -1,3 +1,4 @@
+import {aircraftIcon,retainCamera} from './flight-controls.js';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {localLngLat,positionLngLat,regionRings,regionEdges,validGeo,geographicBounds,preferredCoordinates,initialCameraPose} from './flight-geography.js';
@@ -22,7 +23,7 @@ export class FlightBasemap{
    container.dataset.pitch=String(this.map.getPitch());
    container.dataset.center=JSON.stringify(this.map.getCenter().toArray());
   });
-  this.map.on('moveend',()=>{if(this.ready&&this.latest)this.update(...this.latest);});
+  retainCamera(this,()=>this.map.resize());
   this.map.on('load',()=>{
    clearTimeout(this.timer);
    this.map.addSource('terrain-dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:15,encoding:'terrarium',attribution:'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen / AWS Open Data</a>'});
@@ -38,7 +39,9 @@ export class FlightBasemap{
   });
  }
  update(view,selected){
-  this.latest=[view,selected];const bounds=geographicBounds(view);if(!this.ready||!bounds)return;const g=view.georeference;
+  this.latest=[view,selected];
+  if(this.interacting){this.pending=true;return;}
+  const bounds=geographicBounds(view);if(!this.ready||!bounds)return;const g=view.georeference;
   const key=JSON.stringify([g,view.bounds,view.sourceKey]);
   if(key!==this.key){this.key=key;
    // Set horizontal bounds and initial ground elevation in the same camera move.
@@ -65,8 +68,7 @@ export class FlightBasemap{
   const selectedResult=view.results.find(r=>r.device_id===selected);
   if(selectedResult?.range_estimate&&validGeo(g)){const el=document.createElement('span');el.className='geo-model';el.textContent=`◇ ${selected}補充模型`;this.markers.push(new maplibregl.Marker({opacityWhenCovered:1,element:el}).setLngLat(localLngLat(selectedResult.range_estimate,g)).addTo(this.map));}
   for(const t of view.evaluationTruth??[]){const el=document.createElement('span');el.className='geo-truth';el.textContent=`× ${t.id}真值`;el.dataset.evaluationTruth=t.id;this.markers.push(new maplibregl.Marker({opacityWhenCovered:1,element:el}).setLngLat(localLngLat(t,g)).addTo(this.map));}
-  if(view.scanner){const coord=positionLngLat(view.scanner,g);if(coord){const el=document.createElement('div');el.className='geo-uav';el.textContent='UAV';this.markers.push(new maplibregl.Marker({opacityWhenCovered:1,element:el}).setLngLat(coord).addTo(this.map));}}
+  if(view.scanner){const coord=positionLngLat(view.scanner,g);if(coord){const el=aircraftIcon();this.markers.push(new maplibregl.Marker({opacityWhenCovered:1,element:el}).setLngLat(coord).addTo(this.map));}}
   this.container.dataset.targetCount=String(targetCount);this.container.dataset.regionCount=String(ranges.length);
  }
- resize(){this.map.resize();}
 }

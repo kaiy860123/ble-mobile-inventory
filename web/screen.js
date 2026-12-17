@@ -27,7 +27,7 @@ function paint(data) {
   const point=active?.point_id ?? s.points.find(p=>!done.includes(p.id))?.id;
   set('what',data.fault?'接收或儲存異常，請查看操作端':data.solving?'RPi 計算中':active?`${active.point_id} 採樣中 · 剩 ${Math.ceil(active.remaining_s)} 秒`:
     r?`${done.length===12?'本輪':'階段'}候選位置 · X 向左，Y 向前`:
-    good<6?'累積觀測中':data.current?'缺少可用解':live?'等待操作端更新定位範圍':'幾何條件不足');
+    good<6?'累積觀測中':data.current?'缺少可用解':live?'等待本輪位置更新':'幾何條件不足');
   set('position',r?`(${r.estimate.x_m.toFixed(2)}, ${r.estimate.y_m.toFixed(2)}) m`:'尚無位置估計');
   set('usable',`${good} / 12`);
   set('area',r?`${r.region.area_m2.toFixed(2)} m²`:blank);
