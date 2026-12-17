@@ -50,13 +50,16 @@ async def drag_playing(p, mode):
     await p.wait_until(f"+document.querySelector('#flight-slider').value>{start+2}",timeout=12)
     await asyncio.sleep(.55)
     after=await p.eval(center)
-    frame=await p.eval("+document.querySelector('#flight-slider').value")
-    await p.eval("document.querySelector('#flight-play').click()")
+    # Pause and observe on the same event-loop turn. An intervening playback
+    # tick is valid until the click handler has actually cancelled the timer.
+    frame=await p.eval("document.querySelector('#flight-play').click(); +document.querySelector('#flight-slider').value")
+    assert frame >= start+3
     assert initial!=after,(mode,initial,after)
     assert await p.eval("document.querySelector('#flight-play').textContent.includes('繼續')")
     await p.eval("document.querySelector('#flight-recenter').click()")
     await p.wait_until(f"{center}!=={json.dumps(after)}",timeout=10)
     assert await p.eval("+document.querySelector('#flight-slider').value")==frame
+    assert await p.eval("document.querySelector('#flight-play').textContent.includes('繼續')")
     return dict(mode=mode,before=initial,after=after,first=start,last=frame,reset=await p.eval(center))
 
 
