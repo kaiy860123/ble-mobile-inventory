@@ -1,9 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {localLngLat,positionLngLat,validGeo,regionRings,regionEdges,importedFlightResults,preferredCoordinates,geographicBounds} from '../web/flight-geography.js';
+import {localLngLat,positionLngLat,validGeo,regionRings,regionEdges,importedFlightResults,preferredCoordinates,geographicBounds,initialCameraPose} from '../web/flight-geography.js';
 import {flightData,flightEstimate} from '../web/simulation.js';
 const team=JSON.parse(readFileSync(new URL('../web/public/replays/team-chiayi.json',import.meta.url)));
+test('Yushan uses a terrain-height camera without changing observed locations or other flights',()=>{
+ const run=JSON.parse(readFileSync(new URL('../web/public/replays/mountain-yushan.json',import.meta.url)));
+ const georeference=Object.freeze(run.frames[0].site.georeference);
+ const view={sourceKey:'mountain',georeference};
+ const observation=Object.freeze({x_m:150,y_m:-110,z_m:0});
+ const point=localLngLat(observation,georeference);
+ assert.deepEqual(initialCameraPose(view),{pitch:48,elevation:3806.23});
+ assert.equal(georeference.height_m,0);
+ assert.deepEqual(localLngLat(observation,georeference),point);
+ for(const sourceKey of ['team','moving','synthetic','imported']) {
+  assert.deepEqual(initialCameraPose({sourceKey,georeference}),{pitch:55});
+ }
+ assert.deepEqual(initialCameraPose({sourceKey:'mountain',georeference:team.frames[0].site.georeference}),{pitch:55});
+});
 test('valid WGS84 wins over conflicting Local values, Local is the explicit fallback',()=>{
  const p={x_m:123,y_m:456,wgs84:{latitude_deg:0,longitude_deg:0}};
  assert.deepEqual(preferredCoordinates(p),{kind:'wgs84',latitude_deg:0,longitude_deg:0});assert.deepEqual(positionLngLat(p,team.frames[0].site.georeference),[0,0]);

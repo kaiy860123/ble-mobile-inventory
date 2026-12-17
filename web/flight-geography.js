@@ -2,6 +2,17 @@
 import {profileGrid} from './simulation.js';
 import {estimatorRegion,MOVING_EXTENSION} from './tracking-contract.js';
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
+/** Presentation only. The supplied Yushan transform is horizontal: its zero
+ * is not sea level. The mission DTM origin is 3,806.23 m (TWVD2001).
+ * Seed the camera above the ridge until MapLibre loads its own terrain.
+ * Never apply this vertical offset to GNSS, BLE estimates or imported files.
+ */
+export function initialCameraPose(view) {
+ const yushan=view?.sourceKey==='mountain' &&
+  view.georeference?.transform_id==='yushan-horizontal-v1';
+ return yushan ? {pitch:48,elevation:3806.23} : {pitch:55};
+}
+
 export const syntheticGeo={latitude_deg:23.450583,longitude_deg:120.285399,height_m:7,rotation_deg:0,source:'synthetic-display-origin'};
 export function validGeo(g){return !!g&&finite(g.latitude_deg)&&Math.abs(g.latitude_deg)<89&&finite(g.longitude_deg)&&Math.abs(g.longitude_deg)<=180&&finite(g.rotation_deg??0)&&finite(g.height_m??0);}
 export function localLngLat(p,g){
